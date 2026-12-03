@@ -238,8 +238,8 @@ Regions: `oregon`, `ohio`, `virginia`, `frankfurt`, `singapore`. Plans: `free`, 
 - Writing the `Dockerfile` Render consumes via `runtime: docker` → `docker`.
 - Registrar-side DNS records for a custom domain → `domains-dns`. (The Render `domains:`
   block and verification stay here.)
-- Cross-platform release strategy, promotion, rollback flow → `../deployment/SKILL.md` and
-  `ship`. This skill is Render config and platform mechanics.
+- Cross-platform release strategy, promotion, rollback flow → `../deployment/SKILL.md`.
+  This skill is Render config and platform mechanics.
 - Build steps Render's native build doesn't run (custom CI) → `github-actions`. Render
   auto-deploys on push; only reach for Actions when you genuinely need it.
 - Capacity/load strategy beyond the `scaling:` knobs → `scaling`.
