@@ -28,6 +28,8 @@ Usa esta plantilla para escribir el cuerpo de la PR:
 - **Antes:** <captura/salida/ejecución de test que falla>
   **Después:** <captura/salida/ejecución de test que pasa>
 
+**No lo cubre:** <camino sin test, lo que solo pasa en producción, el juicio que ningún test comprueba>
+
 ## Peligro de fusión
 
 **Puerta:** <de un sentido o de dos sentidos>
@@ -35,6 +37,8 @@ Usa esta plantilla para escribir el cuerpo de la PR:
 <opcional: descripción>
 
 **Radio de impacto:** <descripción en una palabra>
+
+**Cómo revertir:** <git revert <sha>; y lo que un revert no deshace: migración, flag, datos escritos>
 
 <opcional: posibles consecuencias de fusionar>
 ```
@@ -186,11 +190,26 @@ Las capturas de pantalla son lo mejor, cuando el entorno lo permite y el cambio 
 
 La evidencia basada en ejecución va justo detrás: resultados de tests, salida de consola. Muestra el test exacto que antes fallaba y ahora pasa, en pseudocódigo.
 
+Termina diciendo qué no prueban estas pruebas: el camino sin test, lo que solo se ve en producción, el juicio que ningún test comprueba.
+
 ### Peligro de fusión
 
 Di si es una puerta de un sentido o de dos sentidos. Por una puerta de dos sentidos se puede volver atrás; por una de un sentido, no. Una PR que es barata de revertir tiene menos riesgo. Los cambios que implican acciones destructivas o decisiones difíciles de revertir son puertas de un sentido.
 
 El radio de impacto es el alcance posible de los efectos que introduce la PR. Considera todas las posibilidades. Ejemplos: saltos de layout, roturas para quien consume el código, el comportamiento en móvil, etc.
+
+Di cómo revertir: el `git revert <sha>` y lo que un revert no deshace, como una migración, un flag o los datos ya escritos. En una puerta de un sentido explica por qué no se puede volver.
+
+## Antes de abrir
+
+Antes de `gh pr create`, todo en verde. Si algo falla, para y dilo.
+
+- **Rama de trabajo.** `git rev-parse --abbrev-ref HEAD` no da `main` ni `master`.
+- **Árbol limpio.** `git status --short` sale vacío.
+- **Al día con la base.** `git fetch` y `git rev-list --count HEAD..origin/<base>` da 0. Si no, haz rebase y repite los tests.
+- **Tests y lint en verde en local.** Guarda la salida: es la Evidencia «Después».
+- **Sin secretos.** `git diff origin/<base>...HEAD | grep -inE 'api[_-]?key|secret|password|token|BEGIN .*PRIVATE KEY'` sale vacío. Un acierto bloquea. Si el secreto ya se subió, hay que rotarlo.
+- **Revisión hecha.** Pasa `code-review` sobre la rama. Si no se ha hecho, ofrécelo antes de abrir.
 
 ## Título
 
@@ -205,3 +224,20 @@ Antes de `gh pr create`, comprueba que el título pasa el check de CI del repo. 
 
    Si el repo antepone un gitmoji u otro prefijo, inclúyelo en la regex tal como lo pida la regla.
 3. Si falla, corrige el título antes de crear la PR. Si no hay ningún check de título, sigue la convención de los commits recientes (`git log --oneline -10`).
+
+## Después de abrir
+
+- Si hay issue, enlázalo en el cuerpo con `Fixes #N`.
+- Vigila el CI con `gh pr checks --watch --fail-fast`.
+- No digas «PR lista» hasta verlo en verde. Si aún corre, di que sigue pendiente.
+- Si `gh pr checks` dice «no checks reported» un rato después, mira `gh run list --branch <rama>` y dilo: el CI no arrancó.
+- Nunca fusiones, aunque todo esté verde. Fusionar lo decide una persona.
+
+### Si un check falla
+
+1. Lee el fallo con `gh run view <id> --log-failed`. Reprodúcelo en local antes de tocar nada.
+2. Si falla el título, cámbialo con `gh pr edit --title` y repasa la regla de [Título](#título).
+3. Si falla el código, haz un commit nuevo encima que diga la causa. Nada de `--force` en una rama compartida. Tras un rebase, usa `--force-with-lease`.
+4. Si el fallo es ajeno o intermitente, relanza una vez con `gh run rerun <id> --failed`. Si se repite, dilo en la PR.
+5. Nunca desactives ni te saltes un check.
+6. Si el arreglo cambia el comportamiento, actualiza Evidencia y Peligro de fusión.
