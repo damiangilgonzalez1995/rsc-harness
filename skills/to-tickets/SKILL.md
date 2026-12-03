@@ -35,8 +35,11 @@ Divide el trabajo en tickets **bala trazadora**.
 - Un slice completado es demoable o verificable por sí solo
 - Cada slice está dimensionado para caber en una sola ventana de contexto fresca
 - Cualquier prefactorización debe hacerse primero
+- Cada ticket nombra los criterios de la spec que cierra (`CA-3`, `CA-5`)
 
 </reglas-vertical-slice>
+
+**Trazabilidad en los dos sentidos.** Si el origen es una spec con criterios de aceptación numerados, cruza antes de presentar: cada criterio lo cierra al menos un ticket, y cada ticket cierra al menos un criterio (la prefactorización cierra los de los tickets que desbloquea). Un criterio huérfano es trabajo que nadie hará; un ticket sin criterio es trabajo que nadie pidió: o se quita o se pregunta.
 
 Da a cada ticket sus **aristas de bloqueo** — los otros tickets que deben completarse antes de que pueda empezar. Un ticket sin bloqueadores puede empezar de inmediato.
 
@@ -49,6 +52,7 @@ Presenta la descomposición propuesta como una lista numerada. Para cada ticket,
 - **Título**: nombre corto y descriptivo
 - **Bloqueado por**: qué otros tickets (si los hay) deben completarse antes
 - **Qué entrega**: el comportamiento de extremo a extremo que este ticket hace funcionar
+- **Cubre**: los criterios de la spec que cierra
 
 Pregunta al usuario:
 
@@ -83,6 +87,8 @@ status: not_started
 
 **Estado:** ready-for-agent
 
+**Cubre:** los criterios de la spec que este ticket cierra (`CA-1`, `CA-4`), o "Ninguno de la spec" si no hay spec numerada.
+
 - [ ] Criterio de aceptación 1
 - [ ] Criterio de aceptación 2
 
@@ -99,6 +105,10 @@ Una referencia al issue padre en el tracker (si el origen fue un issue existente
 ## Qué construir
 
 El comportamiento de extremo a extremo que este ticket hace funcionar, desde la perspectiva del usuario — no implementación capa por capa.
+
+## Cubre
+
+Los criterios de la spec que este ticket cierra (`CA-1`, `CA-4`).
 
 ## Criterios de aceptación
 

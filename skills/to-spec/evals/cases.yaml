@@ -30,3 +30,10 @@ capability:
   - scenario: "El usuario quiere convertir la conversacion en una spec publicada."
     must_include:
       - "spec"
+  - scenario: "La spec debe dejar criterios que se contesten con sí o no y la prueba que cierra cada uno."
+    must_include:
+      - "Criterios de aceptación"
+      - "Cómo se demuestra"
+  - scenario: "El fuera de alcance nombra lo que el agente añadiría por si acaso."
+    must_include:
+      - "por si acaso"

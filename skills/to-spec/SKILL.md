@@ -45,6 +45,14 @@ Una lista LARGA y numerada de historias de usuario. Cada historia de usuario deb
 
 Esta lista de historias de usuario debe ser extremadamente extensa y cubrir todos los aspectos de la feature.
 
+## Criterios de aceptación
+
+Una lista numerada (`CA-1`, `CA-2`…). Cada criterio se responde con un sí o un no mirando el comportamiento, sin opinar: «al pulsar Guardar con el email vacío aparece "Falta el email" y no se crea nada», no «la validación funciona bien». Si un criterio no se puede contestar con sí/no, reescríbelo hasta que se pueda.
+
+## Cómo se demuestra
+
+Para cada criterio, la prueba que lo cierra: el test (por la costura acordada en el paso 2), el comando o la comprobación manual, y qué salida cuenta como «sí». Un criterio sin prueba aquí no está terminado de escribir.
+
 ## Decisiones de implementación
 
 Una lista de las decisiones de implementación tomadas. Puede incluir:
@@ -78,7 +86,7 @@ Una lista de las decisiones de testing tomadas. Incluye:
 
 ## Fuera de alcance
 
-Una descripción de lo que queda fuera del alcance de esta spec.
+Lo que queda fuera de esta spec. Nombra en concreto lo que un agente añadiría «por si acaso» sin que nadie lo pidiera (caché, reintentos, configuración extra, pantallas de admin, abstracciones para casos futuros…): lo que aparezca aquí no se construye.
 
 ## Notas adicionales
 
