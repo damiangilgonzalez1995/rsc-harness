@@ -11,10 +11,13 @@ Implementa el trabajo descrito por el usuario en la spec o los tickets.
 
 Usa TDD (superpowers:test-driven-development) donde sea posible, en las costuras (seams) acordadas de antemano.
 
+- El rojo tiene que venir de la aserción. En TS/ESM, un import a un módulo que no existe falla al cargar y no prueba nada: crea antes el módulo con un stub (`export function total() { return 0 }`).
+- Nunca debilites, borres ni te saltes un test para llegar a verde. Si el test está mal, dilo y pregunta.
+
 Ejecuta el typechecking con regularidad, archivos de test sueltos con regularidad, y la suite de tests completa una vez al final.
 
 Si el trabajo cambia algo visible, no está hecho hasta que lo hayas mirado: adjunta una captura del entorno donde el usuario lo va a probar. Si no puedes abrirlo, dilo y no lo des por terminado.
 
 Al terminar, usa /code-review para revisar el trabajo.
 
-Commitea tu trabajo en la rama actual.
+Commitea tu trabajo en la rama actual. Si es `main`/`master` y nadie te ha pedido trabajar ahí, pregunta antes del primer commit: ¿rama o directo en main? Nunca abras una rama por tu cuenta.
