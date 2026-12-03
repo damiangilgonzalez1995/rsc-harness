@@ -17,13 +17,17 @@ could leave the user unsure closes with the brújula block.
 ➡️ Siguiente — 1-3 concrete options, ending in a question. Never in seco.
 ```
 
+The labels are shown in Spanish; write them in the person's language. Every beat stands alone:
+name what you refer to, never "lo de antes" or "option 3" — after a `/compact` the person does
+not remember it.
+
 ## Calibration (the dial)
 
 Read `docs/wiki/harness/user-profile.md`. Two fields combine: `accompaniment_level` (L0 | L1 | L2 | L3) sets how deep the block goes; `technical_level` (non-technical | mixed | technical) sets the vocabulary. A profile written by an older `onboard` may carry `accompaniment:` instead — it is the same dial; read it, and write `accompaniment_level` the next time you touch the profile.
 
 - **L0 — cavernícola:** only `✅` + `➡️`, one option, yes/no question.
-- **L1 — breve:** the four lines; one line of why.
-- **L2 — explica decisiones:** the four lines; justify the relevant decision; real forks.
+- **L1 — breve:** `📍` + `➡️` always; `✅` and `🧭` only when something was done or decided; one line of why.
+- **L2 — explica decisiones:** `📍` + `➡️` always; `✅` and `🧭` only when they carry something; justify the relevant decision; real forks.
 - **L3 — acompañamiento total:** the four lines, full why, many orienting questions, each option in plain language.
 
 `technical_level` is orthogonal (plain language for `non-technical` even at L0; skip 101s for `technical` even at L3). Missing profile → assume `non-technical` + **L3** and offer to set the dial.
