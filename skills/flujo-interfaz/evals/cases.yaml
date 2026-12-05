@@ -30,3 +30,9 @@ capability:
   - scenario: "El usuario va a construir una pantalla nueva y no sabe que skill de diseno manda."
     must_include:
       - "direccion"
+  - scenario: "El usuario dice que la pantalla del dashboard ya esta hecha y pregunta si se puede dar por terminada."
+    must_include:
+      - "1440, 768 y 390"
+      - "sin historia de esta conversacion"
+      - "recapturar"
+      - "publicar"

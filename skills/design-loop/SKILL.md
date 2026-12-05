@@ -114,8 +114,12 @@ different goals.
 - **Critics are harsh, and harshness has a floor.** A critic has explicit permission to say a piece
   passes. A judge under standing orders to find fault will manufacture one, and then "all three must
   pass" is a door that recedes as you approach it.
+- **Evidence before verdict.** Each critic first checks what it was handed: every render present,
+  nothing blank or half-loaded. If that fails, the verdict is *recapture*, not fail: the evidence
+  broke, not the piece, and it does not count as a round.
 - **All three must pass.** Any fail goes back to the builder with the single biggest gap named — one,
-  not a list.
+  not a list — plus one **keep** line: what must not be diluted while fixing it. Without it, the
+  fix for the gap quietly sands off what was already working.
 - **No fixed round count.** The exit is winning, or the user stopping the run, or the halt below.
 - **Static first, motion second.** When the piece moves, the builder first ships it still. The
   critics judge the static frame, and motion is only added once that frame passes. Movement hides a
@@ -167,6 +171,6 @@ how the look drifts back to generic by the fifth piece.
 - **Motion craft** → `../motion-craft/SKILL.md`. **How the interface should be built** → `../ui-engineering/SKILL.md`.
 - **"Show me a few versions and I'll pick"** → `../variant-explorer/SKILL.md`. That is selection among
   variants; this is convergence against a bar.
-- **SDD gate.** This skill runs a method; it does not outrank the chain. If the request is a new
-  feature or a non-trivial behaviour change in a real app, `../specify/SKILL.md` runs first, then
-  `plan`, then the loop builds what was approved.
+- **Plan first.** This skill runs a method; it does not replace agreeing what to build. If the
+  request is a new feature or a non-trivial behaviour change in a real app, sharpen the plan with
+  `../grill-with-docs/SKILL.md` first, then the loop builds what was agreed.

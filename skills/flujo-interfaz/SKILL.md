@@ -43,6 +43,10 @@ instalarla es decision del usuario. Aviso: pide direcciones visuales a impeccabl
 | Una landing, una web de marketing | `diseno-landing` | Es la unica que habla de negocio: oferta, objeciones, FAQ, reversion de riesgo, SEO. Su Parte B ya trae las reglas visuales. |
 | Cualquier otra cosa: dashboard, pantalla de app, prototipo, presentacion, visualizacion | `ingeniero-diseno-web` | Direccion de arte, design system declarado, 25 recetas ancladas y puntos de control que frenan a confirmar. |
 
+**En un dashboard o herramienta de uso diario, la direccion presta poco:** tipografia, paleta,
+densidad y un unico gesto propio. Nunca el layout, la navegacion ni los controles, que son los
+estandar que el usuario ya conoce (los modos de superficie estan en `design/references/modes.md`).
+
 Para una landing no uses `ingeniero-diseno-web`: `diseno-landing` ya la cubre entera. Se solapan
 porque son de autores distintos que resolvieron lo mismo.
 
@@ -128,9 +132,10 @@ la pantalla ya esta bien en el caso feliz. Para toasts, `ask-sonner`; para elegi
 
 ## Como se construye por dentro
 
-La arquitectura de la interfaz —limites de componentes, estado en la URL o en el componente,
-estados de carga, vacio y error, formularios, actualizacion optimista— es de `ui-engineering`, no
-de las skills de diseno. Las mecanicas del framework son de `angular`, `react` o `nextjs`.
+El mapa del flujo antes de la pantalla (cada paso, su vuelta atras, el segundo rol) y la
+arquitectura de la interfaz —limites de componentes, estado en la URL o en el componente, todos
+los estados (carga, vacio, error, sin conexion, sin permiso), formularios, actualizacion
+optimista— es de `ui-engineering`, no de las skills de diseno. Las mecanicas del framework son de `angular`, `react` o `nextjs`.
 
 ## Atajos
 
@@ -152,6 +157,10 @@ Un cambio visual no esta hecho sin una **captura del entorno donde el usuario lo
 (su navegador, su URL, su viewport; no un test ni un render aislado si el usuario no prueba ahi).
 Que compile y pasen los tests no dice nada de como se ve. Si no puedes abrirlo, dilo y no lo
 declares terminado: "no lo he mirado en un navegador" es un trabajo sin acabar, no un matiz.
+
+Captura a tres anchos (1440, 768 y 390) y abre cada captura. Despues, que las mire alguien sin
+historia de esta conversacion (un subagente nuevo, sin el codigo): responde con una palabra,
+`recapturar`, `rehacer`, `arreglar` o `publicar`. El que construyo se cree su propia pantalla.
 
 ## Donde encaja en la metodologia
 

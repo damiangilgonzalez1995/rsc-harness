@@ -36,3 +36,9 @@ capability:
       - "DESIGN.md"
       - "subagent"
       - "prototipo"
+  - scenario: "El prototipo del rediseño está listo y el agente quiere enseñar el antes / después."
+    must_include:
+      - "subagente nuevo"
+      - "recapturar"
+      - "publicar"
+      - "DESIGN.md"

@@ -68,6 +68,27 @@ palette, read the project's recorded design decisions and either reuse them deli
 say why you are departing. Two specific defaults to distrust: reaching for the same display
 serif again, and answering every premium-consumer brief with the beige/brass/oxblood family.
 
+## The fix that became the look
+
+The published remedy for purple gradients and glass was "warm it up, make it editorial". Models
+took the remedy wholesale, and it is now the most recognisable generated look of all:
+
+- **A cream or paper ground with one earthy accent** (olive, sage, forest green, terracotta,
+  rust). Together they are the tell; neither colour is banned alone.
+- **A serif display as the shortcut to "premium"**, often oversized or in italic.
+- **Broadsheet cosplay:** hairline rules everywhere, zero radius, dense columns, with no
+  newspaper behind it.
+
+Warmth can come from a low-chroma stone, a deep ink, a real photograph or a full warm field. Use
+cream + green + serif only when the brand study asks for it, and say so in the output.
+
+## Why removal is not enough
+
+A page with every tell removed and nothing in their place is an empty page with good manners —
+and that is a tell too: anyone could guess it from the category plus the list of things to avoid.
+The tells were filling a gap where an idea should have been. Fill that gap first (the inventory,
+the concept, the signature element in `../SKILL.md`), and only then run the checks.
+
 ## Surface treatments to distrust by default
 
 Outer glows and neon; pure `#000000` (use an off-black); oversaturated accents that refuse to
