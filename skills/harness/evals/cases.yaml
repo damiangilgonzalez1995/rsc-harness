@@ -70,3 +70,9 @@ capability:
       - "Maintains the canonical wiki artifacts: wiki/index.md (with Score column), wiki/log.md, wiki/gaps.md, wiki/scores.json."
       - "Triggers a Maintenance Pass after the sweep (deterministic lint, score recomputation, gap detection, See Also sweep) and notes Micro-Improve / Deep Improve cadence."
       - "Indexes the result in the root CLAUDE.md ## Knowledge map so other skills can read it."
+
+  - scenario: "User says: 'Connect our old desktop accounting program so the agent can read the invoices.' The program is not in providers.yaml and the agent has never seen its docs."
+    must_include:
+      - "read-only"
+      - "test_connection"
+      - "60 days"

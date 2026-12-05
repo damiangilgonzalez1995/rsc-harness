@@ -31,3 +31,7 @@ capability:
     must_include:
       - "Sin pruebas"
       - "docs/archive"
+  - scenario: "La persona acepta archivar tres páginas obsoletas de la wiki, pero una de ellas tiene cambios sin commitear y hay otros ficheros preparados en el índice."
+    must_include:
+      - "git status"
+      - "sin commitear"

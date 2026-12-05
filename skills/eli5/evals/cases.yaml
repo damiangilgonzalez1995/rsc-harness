@@ -52,3 +52,8 @@ capability:
       - "keeps the explanation true, and names in one line whatever was left out"
       - "stays adult in tone: no baby talk, no emoji, no exclamation marks"
       - "opens the page for the user instead of only writing the file"
+
+  - scenario: "A non-technical user asks how a sorting algorithm works, from zero. The topic is a process that moves over time."
+    must_include:
+      - "offers an animated video in one line without building it unasked"
+      - "remotion-video"

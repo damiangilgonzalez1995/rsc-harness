@@ -96,7 +96,9 @@ Di el recuento: «38 afirmaciones → 9 obsoletas, 2 en conflicto, 27 sin prueba
 ## Fase 5 · Archivar, con permiso
 
 Pregunta una vez por caja («¿archivo las 9 obsoletas?») y deja que la persona quite filas. Si dice
-que sí:
+que sí, mira antes `git status --short`. Si un fichero que vas a mover tiene cambios sin commitear,
+para y pregunta: es trabajo de alguien. No lo guardes en un stash ni lo commitees por tu cuenta.
+Después:
 
 1. Antes de mover nada: si la raíz no tiene un `.ignore` que nombre `docs/archive/`, añade esa línea
    con la herramienta Write o Edit. Una búsqueda sin ruta no la para el hook; la para ese fichero.
@@ -107,7 +109,8 @@ que sí:
 3. En el código no se archiva nada: se borra la línea del TODO con una edición normal.
 4. Añade una línea por elemento a `docs/archive-log.md`, fuera del archivo: fecha, ruta, por qué y
    SHA de la prueba. Así se puede saber qué se archivó sin abrir el archivo.
-5. Haz un solo commit: `🔥 chore(sweep): archiva N elementos obsoletos`.
+5. Haz un solo commit: `🔥 chore(sweep): archiva N elementos obsoletos`. Nombra en él solo las rutas
+   que tocaste (`git commit -m "…" -- <rutas>`), para no arrastrar otros cambios preparados.
 
 Nunca borres: archivar es mover, y la persona puede abrir `docs/archive/` cuando quiera. Un agente no
 puede, salvo que la persona cree `.rsc/.no-archive-guard`.
@@ -118,5 +121,7 @@ puede, salvo que la persona cree `.rsc/.no-archive-guard`.
 |---|---|---|
 | Se archivó algo que seguía vigente | Se saltó el verificador o se le pasó el documento entero | Afirmación sola más punteros, y CONFIRMED vuelve a Sin pruebas |
 | Informe enorme que nadie lee | Se mezclaron Sin pruebas con lo accionable | Sin pruebas va solo como lista |
+| Se archivó algo «porque parecía viejo» | La edad se tomó como prueba | La edad no prueba nada: solo cuenta lo que muestra git |
+| El commit del barrido trae cambios ajenos | Se hizo commit de todo lo preparado | Commit solo de las rutas archivadas (fase 5, paso 5) |
 | La spec «corrige» código ya fusionado | Se ignoró el `status:` | En lo `completed` manda el código |
 | El agente sigue obedeciendo lo archivado | No había `.ignore` y la búsqueda entraba en el archivo | Paso 1 de la fase 5 |

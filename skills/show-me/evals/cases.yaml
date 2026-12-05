@@ -59,3 +59,8 @@ capability:
       - "puts at most two lines of prose beside the visual, with no 'here is a diagram of' preamble"
       - "marks what changes with a diff in the topic's own shape if it proposes a fix"
       - "does not produce an HTML page for something a text diagram already carries"
+
+  - scenario: "After a call-tree answer about the save handler, the user replies 'no entiendo, ¿qué?'. Then they ask whether a video would help."
+    must_include:
+      - "one HTML page in place of the call tree, not added beside it"
+      - "remotion-video"

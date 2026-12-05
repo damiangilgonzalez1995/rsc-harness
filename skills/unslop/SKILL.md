@@ -27,7 +27,8 @@ the session: a README, a post, an email, a landing page, a commit body.
 
 Voiceless writing is as obvious as slopped writing. After the cuts, put something back:
 
-- **Have an opinion.** React to the facts instead of listing balanced pros and cons.
+- **Keep the author's opinion.** Where the source takes a stand, state it plainly instead of
+  flattening it into balanced pros and cons. Never add a stance the author did not take.
 - **Vary the rhythm.** Short sentence. Then a longer one that takes its time and earns the length.
 - **Admit complexity.** "Impressive and slightly unsettling" beats "impressive".
 - **Use "I" when it fits.** First person is not unprofessional.
@@ -96,6 +97,7 @@ Voiceless writing is as obvious as slopped writing. After the cuts, put somethin
 | Strip a term because it sounds technical | Precision lost to style is a defect | Keep the term, explain it once |
 | Touch code, commands, URLs, quotes or regulated wording | Those are not prose | Leave them byte for byte |
 | Claim the result will pass an AI detector | Nobody can promise that | Promise named tells removed, nothing more |
+| Add typos, slang or filler to seem human | It performs humanity and sounds less credible | Some mess means rhythm, not fake mistakes |
 | Flatten a voice the author chose on purpose | Some authors do write long, warm or formal | Match the intended tone, cut only the machine marks |
 
 ## Output boundary

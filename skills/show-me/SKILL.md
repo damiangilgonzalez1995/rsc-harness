@@ -34,6 +34,7 @@ lines of prose beside it, stop.
 | UI structure | component tree, with state and module boundaries | ownership is the answer most of the time |
 | Which file is responsible for what | shallow file tree with one comment per entry | depth hides the point; one level shows it |
 | Interaction, control flow, data flow between pieces | Mermaid sequence or flow diagram | two-way traffic over time needs an axis |
+| Steps that branch | ASCII flow with boxes and arrows | readable anywhere, no renderer needed |
 | What changes in a shape that already exists | `diff`, in the shape of the topic | the reader keeps their bearings |
 | Layout, visual state, a dense comparison | one self-contained HTML page | text cannot hold it |
 | Nothing with a shape | prose | see contract rule 5 |
@@ -119,6 +120,20 @@ invents one. Then open it:
 open path/to/show-me-<topic>.html
 ```
 
+## When the picture did not land
+
+Climb **one** step per clear sign that the person does not follow: they repeat the question, say "no
+entiendo" or "¿qué?", or ask about a word you just used. A guess at their mood is not a sign.
+
+| Step | What |
+| --- | --- |
+| 1 | The text diagram above |
+| 2 | One HTML page |
+| 3 | An animated video, only offered in one line, never built unasked (`remotion-video`) |
+
+Each step replaces the last one; it does not add to it. The person can also ask for a step directly
+("hazme una página").
+
 ## Anti-patterns
 
 | Anti-pattern | Why it fails | Do this instead |
@@ -129,6 +144,7 @@ open path/to/show-me-<topic>.html
 | A unified source diff for a structural change | Forces the reader to rebuild the shape | Diff in the shape of the topic |
 | Mermaid for a layout question | Boxes and arrows cannot show visual space | One HTML page |
 | A diagram to look thorough | Costs attention, adds nothing | Answer in prose and say why there is nothing to draw |
+| Jump to the HTML page on the first question | The text diagram often was enough | Climb one step per sign |
 
 ## Where this ends
 
