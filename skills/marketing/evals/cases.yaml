@@ -82,3 +82,11 @@ capability:
       - "Never fabricates the stat/quote that earns the lift; marks gaps [[NEEDS PROOF]] and asks the user to source them."
       - "Mentions crawler reality: search/citation bots (OAI-SearchBot, Claude-SearchBot, PerplexityBot) vs training crawlers (GPTBot, ClaudeBot) are controlled independently in robots.txt."
       - "Suggests an audit-first step (e.g. scripts/seo_audit.py on the URL) before prescribing changes."
+
+  - scenario: "Write a 90-second VSL script for our booking app. We have a feature demo but no customer results yet, and the landing page says 29 EUR/month."
+    must_include:
+      - "spoken-word budget"
+      - "Reserves silent demo time before allocating speech, then counts the real spoken words and fixes overflow by cutting, not by optimistic timestamps."
+      - "Uses the demo as proof of the feature only; makes no time-saving or revenue claim without outcome evidence and lists it as a gap."
+      - "Quotes the same price and call to action as the landing page (29 EUR/month), with no invented urgency or guarantee."
+      - "Delivers a scene table with time, narration, screen action, evidence and asset columns."
