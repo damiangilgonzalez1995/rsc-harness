@@ -25,7 +25,7 @@ Si no existe `DESIGN.md` → créalo documentando el sistema visual actual.
 ### 2. Capturas "antes"
 
 Crea la carpeta de la ejecución, `docs/redesign/<AAAA-MM-DD>/`, y guarda en `capturas/antes/` un PNG
-por cada pantalla principal del estado actual. Se usan en el informe y en el contraste final.
+por cada pantalla principal del estado actual, a tres anchos: 1440, 768 y 390. Se usan en el informe y en el contraste final.
 
 ### 3. Lanzar subagentes (en paralelo)
 
@@ -45,7 +45,7 @@ Cada subagente recibe:
 - Instrucción de entregar solo hallazgos, no implementar
 - La sección «Formato de los hallazgos» de [`informe.md`](informe.md): deja su resultado en `hallazgos/<agente>.json` con esa forma
 
-**Galería con Inspo.** Si el MCP Inspo está conectado (herramientas `mcp__inspo__*`), la galería saca sus referencias de ahí antes de proponer nada. Busca webs reales por el estilo del PRODUCT.md (`search_screens`), por los colores actuales (`find_by_color`) y por cada sección que se rediseña (`find_examples_for_macrostructure`). Cada una de las 3 direcciones va anclada a 2 o 3 webs con su URL y una frase de qué se toma de cada una: el principio, no los píxeles. **Inspo antes que todo.** Si no hay herramientas `mcp__inspo__*` y no existe `.rsc/.no-inspo`, lo primero de `/redesign`, antes de leer el proyecto o proponer nada, es avisar: que instale el MCP con `! claude mcp add --transport http --scope user inspo https://inspomcp.dev/api/mcp`, reinicie Claude Code y compruebe con `/mcp` que sale `inspo` conectado. Espera la respuesta. Si dice que no, crea `.rsc/.no-inspo` y la galería sigue sin Inspo.
+**Galería con Inspo.** Si el MCP Inspo está conectado (herramientas `mcp__inspo__*`), la galería saca sus referencias de ahí antes de proponer nada. Busca webs reales por el estilo del PRODUCT.md (`search_screens`), por los colores actuales (`find_by_color`) y por cada sección que se rediseña (`find_examples_for_macrostructure`). Cada una de las 3 direcciones va anclada a 2 o 3 webs con su URL y una frase de qué se toma de cada una: el principio, no los píxeles. Ninguna dirección cae por defecto en fondo crema + acento verde o terracota + serif de titular: es el remedio contra el morado que se volvió el aspecto más reconocible de lo generado. Solo entra si el PRODUCT.md lo pide. **Inspo antes que todo.** Si no hay herramientas `mcp__inspo__*` y no existe `.rsc/.no-inspo`, lo primero de `/redesign`, antes de leer el proyecto o proponer nada, es avisar: que instale el MCP con `! claude mcp add --transport http --scope user inspo https://inspomcp.dev/api/mcp`, reinicie Claude Code y compruebe con `/mcp` que sale `inspo` conectado. Espera la respuesta. Si dice que no, crea `.rsc/.no-inspo` y la galería sigue sin Inspo.
 
 ### 4. Informe y elección
 
@@ -65,12 +65,19 @@ Con la dirección elegida, genera un prototipo HTML navegable de las pantallas p
 
 ### 6. Contrastar
 
+Antes, pasa las capturas de `capturas/despues/` a un subagente nuevo, sin historia de esta
+conversación ni código. Responde con una palabra: `recapturar` (fallan las capturas, no el
+prototipo), `rehacer` (la dirección o el foco están mal), `arreglar` (hasta ocho arreglos, y una
+línea de qué no tocar) o `publicar`. Si no es `publicar`, actúa y repite; dos vueltas como mucho.
+
 Vuelve a lanzar **consolidar-informe** sobre la misma carpeta: añade la sección **Antes / después**
 al mismo `informe.html`. Ábrelo y confirma con el usuario antes de tocar código.
 
 ### 7. Programar
 
 Solo tras confirmación, en dos tiempos: primero la versión estática con las skills de pulido (`revision-interfaz`, `mejor-*`); cuando esa pasa la revisión, el movimiento con `animar` y `choreograph`, usando el informe del subagente de movimiento.
+
+Al terminar, actualiza `DESIGN.md` con lo que se construyó y se midió, no con lo que se planeó.
 
 ## Invocación
 

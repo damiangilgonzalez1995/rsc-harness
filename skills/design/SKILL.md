@@ -19,9 +19,9 @@ this skill defers its mechanics to them rather than restating them.
 
 *Research the best current work, then ship a premium, accessible, fast, high-converting interface.*
 
-> **SDD gate.** If this fired on a **new, non-trivial feature or behaviour change** and there is **no approved spec + plan** under `docs/wiki/sdd/`, hand off to `../grill-with-docs/SKILL.md` first — it sharpens the plan before any code, then routes back here once the plan is approved. Build straight from here only for a genuinely one-line / low-risk change.
+> **Plan first.** If this fired on a **new, non-trivial feature or behaviour change** and nobody has agreed a plan yet, hand off to `../grill-with-docs/SKILL.md` first — it sharpens the plan before any code, then routes back here. Build straight from here only for a genuinely one-line / low-risk change.
 
-**Hand-offs.** The WORDS are `../marketing/SKILL.md`'s: it co-owns the `docs/wiki/brand/` study (the words dimensions there, the visual ones here), and deep keyword research, GEO, or a technical SEO audit belongs to it — this skill only enforces SEO-aware *structure* in markup. The BUILD (App Router / React 19) is `../nextjs/SKILL.md`'s. Mirroring the brand tokens into a Flutter app is `../flutter/SKILL.md`'s. Pure backend/data/infra with no UI surface: decline — there is nothing to design. Three references live outside this repo and are named for direction only, not invocable here: *frontend-design-direction* for dense internal tooling used daily (never paint a marketing skin on a tool that needs repeated daily use — fold its judgment in via the DIRECTION BRIEF); *liquid-glass-design* for native iOS 26 SwiftUI Liquid Glass (this skill ships the *web* glass approximation only); *motion-ui* / *motion-foundations* for motion-code mechanics (springs, `AnimatePresence` internals, layout animations — this skill sets motion *intent + budget*).
+**Hand-offs.** Flows, screen states, navigation, forms and usability are `../ui-engineering/SKILL.md`'s. The WORDS are `../marketing/SKILL.md`'s: it co-owns the `docs/wiki/brand/` study (the words dimensions there, the visual ones here), and deep keyword research, GEO, or a technical SEO audit belongs to it — this skill only enforces SEO-aware *structure* in markup. The BUILD (App Router / React 19) is `../nextjs/SKILL.md`'s. Mirroring the brand tokens into a Flutter app is `../flutter/SKILL.md`'s. Pure backend/data/infra with no UI surface: decline — there is nothing to design. Three references live outside this repo and are named for direction only, not invocable here: *frontend-design-direction* for dense internal tooling used daily (never paint a marketing skin on a tool that needs repeated daily use — fold its judgment in via the DIRECTION BRIEF); *liquid-glass-design* for native iOS 26 SwiftUI Liquid Glass (this skill ships the *web* glass approximation only); *motion-ui* / *motion-foundations* for motion-code mechanics (springs, `AnimatePresence` internals, layout animations — this skill sets motion *intent + budget*).
 
 ## Brand grounding — before you design anything
 
@@ -63,6 +63,18 @@ Then map the project type to composition, density, and motion budget. Density an
 | E-commerce | Product grid, fast PDP | Medium | Micro-interactions on add-to-cart |
 | Docs | Sidebar + reading column | Calm, 65ch measure | Near-zero |
 
+**Name the mode from the surface, never from the product.** A dev tool's landing is Persuade; a
+fashion house's docs are Read.
+
+| Mode | The visitor… | What the style may touch |
+| --- | --- | --- |
+| **Persuade** | decides and acts | Everything. The first screen shows the action they came for, working |
+| **Experience** | is inside the work | The work leads; the interface recedes |
+| **Operate** | completes a task | Type, palette, density and ONE signature move. Never the layout, navigation or controls |
+| **Read** | understands something | The frame (masthead, rail, openers). The reading column stays calm |
+
+What each mode allows and refuses → `references/modes.md`.
+
 ## Research-first protocol
 
 Trends churn quarterly and your built-in aesthetic prior is the median of every AI template ever scraped. Never prescribe from stale memory; counter it with a loop:
@@ -78,7 +90,16 @@ Re-research per project — trends churn, competitors moved, and the domain dict
 
 ## From competent to premium (the part that earns the score)
 
-Obeying every constraint gets you to *competent* — a page that ships and passes review. It does NOT get you to premium, because every constraint catches an *absence* (no missing `<h1>`, contrast passes), while premium is a *presence*: a point of view. Competent-but-generic is the default failure mode of under-specified design output. Close it with four deliberate moves, in order, before and during the build:
+Obeying every constraint gets you to *competent* — a page that ships and passes review. It does NOT get you to premium, because every constraint catches an *absence* (no missing `<h1>`, contrast passes), while premium is a *presence*: a point of view. Competent-but-generic is the default failure mode of under-specified design output.
+
+**Start from the subject, not the category.** Before any concept, write an **inventory of eight to
+twelve things only this client has**: their place, their materials, their numbers, their people,
+their odd habit. Then give every section **one claim; no claim, no section**. Run the
+**competitor test** on the idea: if it would work unchanged for the nearest competitor, it is the
+category talking, not the subject. Never invent proof to fill a section — customers, quotes,
+numbers and logos are real or absent, and sample content is marked as sample.
+
+Then close the gap with four deliberate moves, in order, before and during the build:
 
 1. **Choose a visual concept.** One sentence the whole page answers to — `[feeling] + [structural metaphor] for [audience doing job]` (e.g. "quiet instrument-panel precision for ops engineers"). Drawn from the brand study + research exemplars, never your prior. If you cannot name what makes this surface different from the median SaaS page, you have no concept yet, and the output will default to generic.
 2. **Manufacture the ONE signature element** the brief asks for — the thing you'd describe first to a friend. Pick exactly one from a real vocabulary, biased by domain: a hero that *demonstrates not describes* (live terminal / real chart / actual diff), an owned type moment, a structural signature (asymmetric split, horizontal feature rail, editorial index), a material signature (hairline grid, one grain pass, duotone), a motion signature, or a real-number/proof signature. Never default to "a gradient". It must be true to the product, and cite the research exemplar that inspired it.
@@ -327,8 +348,32 @@ Run before claiming done. Same checks `scripts/verify.sh` falls back to.
 - [ ] Ban-list words absent from copy.
 - [ ] Text fits at 360px and desktop without overflow.
 - [ ] Empty / loading / hover / error states designed.
+- [ ] Screenshots taken in a real browser at **1440, 768 and 390** wide, and you opened every one.
 
 Automate → `scripts/verify.sh` (runs Lighthouse if a dev server is up, else static grep checks + this list).
+A check that did not run is reported as **not run**, with the reason. Never as passed.
+
+### The fresh review — four words
+
+The builder believes its own page. When the checklist passes, hand the screenshots to a reviewer
+with **no history of this conversation** (a fresh subagent; without one, step out of the build,
+run the same checks and say the review was not independent). Give it only the request, the
+screenshots at every width, the direction brief and the concept sentence. Never the code.
+
+It checks, in order: the evidence (every width captured, nothing blank or half-loaded), the first
+screen in five seconds, the concept on the page and the competitor test, substance (real pictures,
+full content), truth (no invented proof), and the floor (states, focus, text that fits). Its first
+line is exactly one word:
+
+| Word | Means | You do |
+| --- | --- | --- |
+| `recapture` | The evidence failed, not the page | Capture again, then a full review |
+| `rebuild` | The focal element or the direction is wrong | Re-derive it; patches will not do |
+| `fix` | At most eight material fixes, most important first | Apply them in one batch, re-check, send back |
+| `ship` | Nothing material remains | Done |
+
+With `fix` comes one `keep` line: what must not be diluted while fixing. Two rounds at most. A
+fix judged partial or unresolved never becomes `ship`. Report the word as it was given.
 
 ### Optional: graded visual-audit rubric (0–10)
 
@@ -355,6 +400,6 @@ Score = Σ(dimension × weight), max 115 (normalize to /100 by ×100/115 if you 
 Two records, both indexed in `docs/wiki/index.md` (the Knowledge map; root `CLAUDE.md` keeps only a short pointer to it), both read first on every use so outputs stay consistent with them:
 
 - The **brand study** at `docs/wiki/brand/` — the hard gate above: missing or incomplete → ask until complete before designing.
-- The **design-system decisions** at `docs/wiki/stack/design.md` — the chosen tokens (color/OKLCH, type scale, spacing, radius, shadow, motion), the 2026 direction picked, and the reference sites. Recorded, not gated; create/update it as decisions are made. **Read it before fixing type and palette on a new surface**, and either reuse what is there or state why you are departing — otherwise every surface of the project drifts into a different design. (Across *different* projects this record cannot help: it lives inside each one. Distrusting your own second default is the only guard there — see the repetition note in `references/ai-tells.md`.)
+- The **design-system decisions** at `docs/wiki/stack/design.md` — the chosen tokens (color/OKLCH, type scale, spacing, radius, shadow, motion), the 2026 direction picked, and the reference sites. Recorded, not gated. Write the values **after** the build, from the built CSS and what you measured, never from memory or ahead of it: a rulebook written before the build gets defended against reality. Extending an existing surface reads it and does not rewrite it. **Read it before fixing type and palette on a new surface**, and either reuse what is there or state why you are departing — otherwise every surface of the project drifts into a different design. (Across *different* projects this record cannot help: it lives inside each one. Distrusting your own second default is the only guard there — see the repetition note in `references/ai-tells.md`.)
 
 The wiki article protocol both follow is `../harness/SKILL.md`'s.

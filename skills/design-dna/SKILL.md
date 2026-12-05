@@ -84,7 +84,7 @@ The folder above makes the style **reusable**. Writing the record into the harne
 - A style captured before this convention still works from its folder. To bring it into the harness,
   write its record as the article above; nothing needs re-deriving.
 
-`rsc doctor` reports whether this harness has an identity, so the rule is not just prose.
+`npx @damiangilgonzalez/harness doctor` reports whether this harness has an identity, so the rule is not just prose.
 
 Scaffold from `templates/` and validate before you claim it works:
 
@@ -134,20 +134,18 @@ Last line of every `PROMPT.md`, verbatim:
 
 ## Styles captured so far
 
-| Style | Reads as | Weird move |
-|---|---|---|
-| `../cold-press/SKILL.md` | newsprint editorial, serif at 8x, one vermilion | section numeral clipped by the right edge |
-| `../night-shift/SKILL.md` | near-black instrument panel, one phosphor green | status ribbon severed mid-word by the right edge |
-| `../soft-optics/SKILL.md` | warm paper, lowercase display at 6x, one olive | display line crossing a tinted plate's bottom edge |
+None ship with this harness. Captured styles live as their own folders under `~/.claude/skills/<slug>/`
+and as a record under `docs/wiki/brand/`. List them with `npx @damiangilgonzalez/harness doctor --json`
+(`designStartingPoint`); never assume a style exists because a name sounds familiar.
 
-Each is a finished skill: reference, `dna.json`, a capped payload, a worked proof, and tests that exit non-zero. Never merge two of them: the average of two good designs is a bad design.
+Never merge two of them: the average of two good designs is a bad design.
 
 ## Hand-offs
 
 - **No winner yet, no reference to measure** -> `../design-loop/SKILL.md` first: it takes a real reference and converges on a piece that beats it. Come back with the winner. Capturing an average of several candidates produces the average, which is the thing you are trying to escape.
 - **The words on the page** -> `../marketing/SKILL.md`. `voice` in `dna.json` constrains them; it does not write them.
 - **The build** -> `../nextjs/SKILL.md` (App Router, React 19) or `../react/SKILL.md` (Vite SPA).
-- **SDD gate.** Capturing a style writes a skill, not product code, so it needs no spec. The moment its output becomes a new feature or a non-trivial behaviour change in a real app, `../specify/SKILL.md` runs first.
+- **Plan first.** Capturing a style writes a skill, not product code, so it needs no plan. The moment its output becomes a new feature or a non-trivial behaviour change in a real app, sharpen the plan with `../grill-with-docs/SKILL.md` first.
 
 ## Files
 

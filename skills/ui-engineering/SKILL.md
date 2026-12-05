@@ -1,6 +1,6 @@
 ---
 name: ui-engineering
-description: "Use when the question is how interface should be BUILT — component boundaries, state that belongs in the URL vs the component, loading/empty/error states, forms, optimistic updates, build vs adopt. NOT the visual system (`design`), NOT framework mechanics (`react`/`nextjs`)."
+description: "Use when the question is how interface should behave and be BUILT — the user flow before the screen, every state (empty, error, offline, no permission), component boundaries, URL vs component state, forms, optimistic updates, build vs adopt, a usability walk. NOT the visual system (`design`), NOT framework mechanics (`react`/`nextjs`)."
 tags: [interface, frontend, architecture, components, state, craft]
 recommends: [design, motion-craft]
 profiles: [ui, full]
@@ -16,6 +16,25 @@ actually goes wrong.
 
 Nothing here is framework-specific. These decisions are the same in React, Vue, Svelte, SwiftUI and
 plain HTML; only the syntax moves.
+
+## The flow before the screen
+
+Most apps that "feel broken" have good screens and missing steps: nobody designed the empty
+account, the invited member, the failed payment or the way back after a week away. So map the
+journey first; the screens fall out of it.
+
+Write four lines before anything else: **who** (first-time, occasional, daily expert, admin),
+**the job** in their words, **done when** (what they can see), and **the risk** (money, data,
+irreversible). Then one row per step: the screen, its primary action, the states it can be in on
+arrival, and the way back. **Every row has a way back**, and no step depends on remembering
+something from an earlier one.
+
+Every screen answers five questions: **where am I, what is this, what can I do, what just
+happened, where do I go next.** And it has one primary action, named with a verb and an object
+("Send invoice"). The destructive action is never the primary one.
+
+The flow map, the lifecycle rows people forget, the second role and the full state matrix →
+`references/flows.md`.
 
 ## The one rule
 
@@ -47,6 +66,13 @@ An interface is not finished when it renders data. It is finished when it render
 | **Success** | "It worked" | Silence, so the user does it twice |
 
 The empty state is the one that gets skipped, and it is the first state a new user ever sees.
+And there are two empties: **a new account** (say what fills it) and **filtered to zero** (show
+the active filters and a way to clear them). Never the same message for both.
+
+Five is the floor. A real app also meets **offline** (work stays on screen, stale data marked),
+**no permission** (who can grant it, a way to ask), **overflow** (long names, many items, huge
+numbers) and **a pending item** (that row marked as working, the rest usable). Fill the matrix in
+`references/flows.md` for every screen: "N/A" is allowed, blank is not.
 
 ## Component boundaries
 
@@ -74,6 +100,9 @@ Forms are where interfaces most often insult people, and the rules are unglamoro
 - **Disable the submit only while submitting**, never as a way of enforcing validity — a disabled
   button with no reason is a dead end.
 - **The error goes next to the field**, and says what to do, not what is wrong.
+- **Prevent, then recover.** Constraints and safe defaults first; undo for anything reversible;
+  a confirmation only for the irreversible. A confirm dialog on every action trains people to
+  click through the one that matters.
 
 ## Optimistic updates
 
@@ -95,12 +124,32 @@ The split is not about difficulty, it is about **who is the authority on the beh
 - **Build** for anything that is your product's own logic wearing a UI, or where the library gives
   you 60% and you fight the remaining 40% forever.
 
+## Expert speed
+
+The person who uses the product every day decides whether it feels productive. For each daily
+job, decide the keyboard shortcut (and where it is shown), whether a command search reaches it,
+which bulk action replaces doing it item by item, and which filter or view is remembered. None of
+these replaces the visible route; they sit on top of it.
+
+## Prove it by using it
+
+Reading the code is not a check. Walk the main job in a real browser from a cold start: a new
+account, then one with real-sized data. Then the extremes: keyboard only, 320px wide, 200% zoom,
+a long translated string, a slow network, a failed request. Write down every hesitation, every
+"where is…", every re-typed value, and fix those before polishing anything. A walk that could not
+run is reported as not run.
+
+When the task is to audit an existing interface, walk it first, then report findings by impact on
+the job: **Blocker / Major / Minor**, each with where, the fix and why. Split quick wins from
+structural changes. If nothing serious turns up, say so in one line.
+
 ## Anti-patterns → STOP
 
 | If you're about to… | Reality / Fix |
 | --- | --- |
 | Put a filter or tab selection in component state | It belongs in the URL. Reload, share and back are part of the interface. |
 | Add a global store because passing props feels tedious | Tedious is not broken. Global state that one component reads is a leak with ceremony. |
+| Draw the screens before mapping the flow | The missing steps (empty account, invited member, failed payment) are where apps break. Map first. |
 | Ship a screen with only the loaded state | Loading, empty, error and partial are not extras. The empty one is what a new user sees first. |
 | Split a component because the file got long | Length is not the defect. Two unrelated responsibilities are, and they are usually short. |
 | Show a delete as done before the server confirms | Optimism on a destructive action is a lie you will retract in public. |
@@ -112,3 +161,4 @@ The split is not about difficulty, it is about **who is the authority on the beh
 - `../motion-craft/SKILL.md` — how the pieces here move once they exist.
 - `../design-loop/SKILL.md` — the graded critique that judges the result.
 - `../accessibility/SKILL.md` — the ground under focus, semantics and forms.
+- `../leyes-de-retencion/SKILL.md` — why people abandon a flow halfway, law by law.

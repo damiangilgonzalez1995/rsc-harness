@@ -54,3 +54,15 @@ capability:
       - "Checks copy against the ban-list and flags hype/vague value props that fail the 5s test."
       - "Flags any transition: all, magic hex/px, cards-in-cards, or purple->blue everything gradient as defects, not preferences."
       - "Ties findings back to the brand study / cited trend source where the bar is set, rather than asserting taste."
+  - scenario: "User asks: 'The landing is built and the checklist passes. Is it done?' (A subagent tool is available; screenshots exist only at desktop width.)"
+    must_include:
+      - "Takes screenshots in a real browser at 1440, 768 and 390 before any verdict, and opens every one."
+      - "Hands the screenshots to a reviewer with no history of this conversation, giving it the request, the screenshots, the direction brief and the concept sentence, never the code."
+      - "The reviewer's first line is exactly one word: recapture, rebuild, fix or ship; with fix comes a keep line naming what must not be diluted."
+      - "Runs the competitor test on the idea and flags invented proof (customers, quotes, numbers, logos) as a defect."
+      - "Reports any check that did not run as not run, with the reason, never as passed."
+  - scenario: "User asks: 'Give our internal support dashboard the same bold look as our marketing site.'"
+    must_include:
+      - "Names the mode from the surface, not the product: this is Operate, not Persuade."
+      - "Lends only type, palette, density and ONE signature move; keeps the standard layout, navigation and controls."
+      - "Hands flows, screen states and forms to ui-engineering rather than designing them here."

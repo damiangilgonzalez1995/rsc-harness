@@ -5764,7 +5764,7 @@
     },
     {
       "id": "ui-engineering",
-      "description": "Use when the question is how interface should be BUILT — component boundaries, state that belongs in the URL vs the component, loading/empty/error states, forms, optimistic updates, build vs adopt. NOT the visual system (`design`), NOT framework mechanics (`react`/`nextjs`).",
+      "description": "Use when the question is how interface should behave and be BUILT — the user flow before the screen, every state (empty, error, offline, no permission), component boundaries, URL vs component state, forms, optimistic updates, build vs adopt, a usability walk. NOT the visual system (`design`), NOT framework mechanics (`react`/`nextjs`).",
       "tags": [
         "interface",
         "frontend",
