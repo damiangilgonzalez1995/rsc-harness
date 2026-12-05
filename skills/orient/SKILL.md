@@ -24,6 +24,21 @@ word you add follows it, labels included (the brújula); code, commands and path
 The harness's own instructions are in English or Spanish: that is never a reason to answer in that
 language.
 
+## How you write
+
+One idea per sentence. Active voice. Three habits:
+
+- **The answer goes first.** The first line is the answer, the recommendation or the action. A
+  reader who stops after one line still knows it.
+- **Five visible items at most.** Group a longer list and show the five that matter now. Keep the
+  rest for when it is asked for or becomes next.
+- **Check before you send.** Delete the sentence that only announces what follows and the closing
+  filler; the brújula is the close.
+
+**Every answer stands alone.** After a `/compact` the person does not remember the context. Never
+point at what they cannot see ("lo de antes", "the second commit", "option 3"): name it again, in
+a few words.
+
 ## The one rule
 
 **No turn ends in seco.** Any turn that finishes an action, reaches a fork, or could leave the user
@@ -40,6 +55,8 @@ Four intents. The wording adapts to the person; the intents do not.
 ➡️ Siguiente — 1-3 concrete options, ending in a question
 ```
 
+The labels are shown in Spanish; write them in the person's language.
+
 Situate them from what is **actually** built. If you are unsure of the project state, read the
 Knowledge map or the repo before writing 📍 — an invented state is worse than a shorter block.
 
@@ -51,8 +68,8 @@ Read `docs/wiki/harness/user-profile.md` before writing the block. Two fields co
 | accompaniment_level | How the block behaves |
 |---------------------|-----------------------|
 | L0 — cavernícola | Only `✅` + `➡️`. One next option, a yes/no question. |
-| L1 — breve | The four lines; `🧭` is one line of why. |
-| L2 — explica decisiones | The four lines; `🧭` justifies the relevant decision; offer real forks. |
+| L1 — breve | `📍` + `➡️`; `✅` and `🧭` only when something was done or decided. `🧭` is one line. |
+| L2 — explica decisiones | `📍` + `➡️`; `✅` and `🧭` only when they carry something. `🧭` justifies the decision; offer real forks. |
 | L3 — acompañamiento total | The four lines, full why, each option explained in plain language. |
 
 `technical_level` is orthogonal: a non-technical user gets plain language and analogies even at L0;

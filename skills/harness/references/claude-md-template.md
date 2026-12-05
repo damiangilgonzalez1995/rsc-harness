@@ -25,7 +25,8 @@ Read first, always:
 | Area | Article |
 |------|---------|
 | User profile (technical + accompaniment level) | `docs/wiki/harness/user-profile.md` |
-| SDD constitution (project non-negotiables) | `docs/wiki/sdd/constitution.md` |
+| Decisions log (append-only) | `docs/wiki/harness/decisions.md` |
+| Glossary and ADRs, when they exist | `GLOSSARY.md` or `CONTEXT.md`, `docs/adr/` |
 | **Everything else — full index** | `docs/wiki/index.md` |
 
 ## Workspace map
