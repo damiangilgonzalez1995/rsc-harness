@@ -2313,14 +2313,15 @@
     },
     {
       "id": "git-workflow",
-      "description": "Use when naming or scoping a branch, writing or fixing a commit message, picking the gitmoji for a commit, untangling history (rebase versus merge versus squash), or cutting a versioned release — the portable git-convention layer for any repo. Covers gitmoji + Conventional Commits, SemVer tags, branch hygiene, force-push safety and gh pr/release mechanics. NOT the land-it decision and pre-ship checklist (that is `ship`), NOT an isolated checkout before coding (that is `worktrees`), NOT CI/CD release automation (that is `deployment`).",
+      "description": "Use when naming or scoping a branch, writing or fixing a commit message, picking the gitmoji for a commit, untangling history (rebase versus merge versus squash), or cutting a versioned release — the portable git-convention layer for any repo. Covers gitmoji + Conventional Commits, SemVer tags, branch hygiene, force-push safety and gh pr/release mechanics. Also isolated work in a worktree and its cleanup, the shared stash, and rebasing on a fresh base. NOT the PR body or opening the PR (that is `pr`), NOT reviewing the diff (that is `code-review`), NOT CI/CD release automation (that is `deployment`).",
       "tags": [
         "git",
         "version-control",
         "conventional-commits",
         "gitmoji",
         "semver",
-        "pull-request"
+        "pull-request",
+        "worktree"
       ],
       "recommends": [
         "deployment",
@@ -2330,7 +2331,7 @@
     },
     {
       "id": "github-actions",
-      "description": "Use when authoring or fixing GitHub Actions CI/CD — workflows under .github/workflows, triggers, job matrix, caching, token permissions, OIDC cloud deploys, environment gates, reusable workflows. NOT the Dockerfile or image build strategy (that is `docker`), NOT the branching model (that is `git-workflow`), NOT release readiness (that is `ship`).",
+      "description": "Use when authoring or fixing GitHub Actions CI/CD — workflows under .github/workflows, triggers, job matrix, caching, token permissions, OIDC cloud deploys, environment gates, reusable workflows. NOT the Dockerfile or image build strategy (that is `docker`), NOT the branching model (that is `git-workflow`), NOT the PR or the release strategy (that is `pr` / `deployment`).",
       "tags": [
         "github-actions",
         "ci-cd",

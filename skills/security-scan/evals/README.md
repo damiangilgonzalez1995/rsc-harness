@@ -3,7 +3,7 @@
 `cases.yaml` holds two kinds of checks, run by the skill eval harness — no live
 scanners are invoked. `should_trigger` / `should_not_trigger` are routing cases:
 each prompt asserts whether this skill should fire, and every negative names the
-real sibling it belongs to (`secure-coding`, `code-review`, `review`, `verify`).
+real sibling it belongs to (`secure-coding`, `code-review`, or an external verification skill).
 The `capability` case is a rubric: given the monorepo scenario, the agent's plan
 is graded against the `must_include` list (correct tool per ecosystem, history
 secret scan, SARIF merge + dedupe, exploitability ranking, the
