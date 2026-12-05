@@ -56,7 +56,7 @@ const apiBaseUrl = String.fromEnvironment("API_BASE_URL");  // flutter run --dar
 
 | Secret kind | Dev | Prod | Never |
 |---|---|---|---|
-| Backend API keys (Stripe secret, DB URL) | `.env` (gitignored) | Secret manager / platform env | Repo, client bundle, mobile binary |
+| Backend API keys (Stripe secret, DB URL) | `.env` (gitignored) | Secret manager / platform env | Repo, client bundle, mobile binary, CI YAML |
 | JWT signing key | `.env` | Secret manager (rotatable) | Repo, logs, `NEXT_PUBLIC_*` |
 | Per-user access/refresh token | n/a | OS keystore (mobile) / `HttpOnly` cookie (web) | `localStorage`, `SharedPreferences` |
 | Public config (base URL, publishable key) | `.env` | env / `--dart-define` / `NEXT_PUBLIC_*` | — (public by design) |
@@ -71,11 +71,17 @@ const apiBaseUrl = String.fromEnvironment("API_BASE_URL");  // flutter run --dar
 !.env.example
 ```
 
+`.env.example` holds placeholders only. A real value in an example file, a
+README or a CI YAML is a committed secret. Before writing anything secret-shaped
+into a file, prove the file is ignored: `git check-ignore -q <path>` must
+succeed. If it fails, stop and fix `.gitignore` or use the secret manager.
+
 Run `gitleaks` as a pre-commit hook, against history, and in CI. **Incident
 order when a secret IS committed: rotate FIRST, then scrub history.** History
 rewriting with `git filter-repo` is slow and forces every clone to re-sync; the
 secret is already public the instant it's pushed, so revoke/rotate the
-credential immediately and treat the scrub as cleanup.
+credential immediately and treat the scrub as cleanup. Deleting the line in a
+new commit fixes nothing: the value stays in history and in every clone.
 
 ```bash
 # Rotate the credential at the provider FIRST. Then:
@@ -118,7 +124,9 @@ Commit the lockfile; install with the frozen/verified flag in CI.
 | Dart | `pubspec.lock` committed | `dart pub get --enforce-lockfile` |
 
 `--require-hashes` and `go mod verify` defend against a registry serving a
-different artifact than the one you locked (A08 integrity).
+different artifact than the one you locked (A08 integrity). `package.json`
+without a lockfile is itself a finding: every install can resolve to something
+new, and `npm audit` can't run without the lockfile.
 
 ## Audit tooling — command, how to read, how to fix
 
@@ -165,37 +173,51 @@ tampered one. For browser-loaded third-party scripts, use SRI
 ## CI security gate (the payoff)
 
 This GitHub Actions job is `verify.sh` in CI: secret scan + SAST + per-stack
-CVE audit, failing the build on high/critical findings.
+CVE audit, failing the build on high/critical findings. Pin every action and
+image to a full commit SHA or digest and every tool to an exact version — a tag
+can be moved under you.
 
 ```yaml
 name: security
 on: [pull_request]
+permissions:
+  contents: read                         # least privilege for the job token
 jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }          # full history for gitleaks
+      - uses: actions/checkout@<full-40-char-sha>    # pin the SHA, not @v4
+        with: { fetch-depth: 0, persist-credentials: false }  # full history for gitleaks
       - name: gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        # Pinned, checksum-verified release binary; scans history and the tree.
+        run: |
+          gitleaks git . --redact --no-banner --exit-code 1
+          gitleaks dir . --redact --no-banner --exit-code 1
       - name: semgrep
-        # The semgrep-action wrapper is deprecated; run the CLI directly
-        # (here in its official image) and let `semgrep ci` gate the build.
-        run: docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep semgrep ci --config=auto
+        # Official image pinned by digest. Explicit rulesets keep metrics off;
+        # `--config auto` needs metrics and sends project data to the vendor.
+        run: >
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep@sha256:<digest>
+          semgrep scan --config p/owasp-top-ten --error --severity ERROR --metrics off
       - name: python audit
         if: hashFiles('**/pyproject.toml', '**/requirements*.txt') != ''
-        run: pipx run pip-audit
+        run: pipx run pip-audit==<exact-version>
       - name: node audit
-        if: hashFiles('**/package.json') != ''
+        if: hashFiles('**/package-lock.json') != ''
         run: npm audit --omit=dev --audit-level=high
       - name: go audit
         if: hashFiles('**/go.mod') != ''
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@<exact-version> ./...
 ```
 
 Add Dependabot or Renovate to open dependency-bump PRs automatically (e.g.
-`.github/dependabot.yml` with `package-ecosystem` entries per manifest), so
-CVEs get patched on a schedule rather than only when the gate fails.
+`.github/dependabot.yml` with a `package-ecosystem` entry per manifest, plus
+`github-actions` so the pinned SHAs get bumped too), so CVEs get patched on a
+schedule rather than only when the gate fails.
+
+A step skipped because its manifest is absent is fine. A step skipped because
+the tool is missing is a hole: make the job fail, or report that class as
+"not run" (see [`security-scan`](../../security-scan/SKILL.md)).
 
 ---
 

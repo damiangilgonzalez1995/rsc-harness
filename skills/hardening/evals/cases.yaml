@@ -30,3 +30,7 @@ capability:
   - scenario: "El usuario pide una auditoria de seguridad del producto."
     must_include:
       - "gravedad"
+  - scenario: "Un subagente da un hallazgo alto que depende de si un bucket es publico, no hay acceso a la consola y semgrep no estaba instalado."
+    must_include:
+      - "el dato exacto"
+      - "No revisado"

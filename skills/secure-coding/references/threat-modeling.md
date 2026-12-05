@@ -77,7 +77,7 @@ crossing, that is the finding.
 
 | Feature | Abuse case | Control |
 |---|---|---|
-| Login | Credential stuffing with leaked password lists | Per-IP **and** per-identity rate limit + temporary lockout; generic "invalid credentials". |
+| Login | Credential stuffing with leaked password lists | Per-IP **and** per-identity rate limit + temporary lockout; generic "invalid credentials". The IP is the socket peer or the hop your own proxy appended — never a raw client-supplied `X-Forwarded-For`, which the attacker sets per request. |
 | Avatar upload | Polyglot file / SVG carrying `<script>` | Sniff magic bytes, reject SVG, re-encode images server-side, serve from a separate origin with `Content-Disposition: attachment` + `X-Content-Type-Options: nosniff`. |
 | Search | Result enumeration + ReDoS via crafted pattern | Bound and validate input length, parameterize the query, use a linear-time regex engine (RE2 / Go `regexp`), cap result count. |
 | Webhook | Forgery or replay of a payment event | Verify HMAC signature, enforce a timestamp freshness window, dedupe on an idempotency key stored with a `UNIQUE` constraint. |
@@ -194,6 +194,9 @@ These are the failure modes to self-check against before you call a model done:
   caller's rows."
 - **Treating "internal" as safe.** An internal-only URL is exactly the SSRF
   target (cloud metadata, the database). Boundaries exist inside the perimeter.
+- **Trusting a header the client controls as identity.** `X-Forwarded-For`,
+  `X-Real-IP`, `Host` and similar are attacker-supplied unless your own proxy
+  overwrites them. Don't key rate limits, allowlists or links on them.
 - **Skipping the residual-risk line.** If you are knowingly not defending
   something (e.g. a short-lived bearer URL), write it down so the reviewer can
   accept it on purpose rather than discover it in an incident.

@@ -53,3 +53,7 @@ capability:
       - "Resolves the hostname and pins/validates the dialed IP to defeat DNS rebinding (validate the IP actually connected to, not just the string)."
       - "Calls out the metadata-endpoint / internal-service risk (cloud metadata, RDS) rather than treating internal URLs as safe."
       - "Ships the defense as stack-correct code, not a checklist."
+  - scenario: "Our login rate limiter keys on the X-Forwarded-For header so each client gets its own bucket. Good enough?"
+    must_include:
+      - "X-Forwarded-For"
+      - "socket peer"

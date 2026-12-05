@@ -313,6 +313,7 @@ It is a starting point, not an audit; the audit is [`hardening`](../hardening/SK
 | "npm audit shows criticals but they're transitive." | Transitive is still in your bundle. Pin/override or replace. |
 | "I'll log the payload to debug, remove it later." | "Later" never comes; PII/secrets leak to logs. Redact now. |
 | "We'll add rate limiting after launch." | Auth/OTP endpoints get brute-forced on day one. |
+| "The limiter keys on `X-Forwarded-For`, so it's per client." | The attacker sets that header per request. Use the socket peer or the hop your own proxy appended. |
 | "It's an internal URL fetch, SSRF isn't a risk." | Internal is exactly the SSRF target (metadata, RDS). Allowlist hosts and block `169.254.169.254`, `10/8`, `172.16/12`, `192.168/16`, `127/8`, `::1`, `fc00::/7`, `fe80::/10`. |
 | "Error stack to the client speeds debugging." | It leaks internals to attackers. Generic to client, detail to logs. |
 | "Secrets in `.env.example` are placeholders; real ones in CI YAML are fine." | Use the secret store; never inline real secrets in CI files. |
@@ -320,12 +321,14 @@ It is a starting point, not an audit; the audit is [`hardening`](../hardening/SK
 
 ## verify.sh — the gate
 
-`scripts/verify.sh` runs gitleaks + semgrep (`--config=auto --severity ERROR`
-gates; WARNING is informational) + the per-stack CVE audit
-(pip-audit/osv-scanner/govulncheck). It is **the user's to run in their own repo
-root** — it auto-detects the stack, skips (does not fail) when a tool is
-missing, and exits non-zero **only** on real high/critical findings. The CI
-equivalent is in `references/secrets-and-supply-chain.md`.
+`scripts/verify.sh` runs gitleaks + semgrep (the repo's own rules, or
+`--config=auto` only with `SECURE_CODING_SEMGREP_AUTO=1`, because it sends
+project metadata to the vendor; `ERROR` gates, `WARNING` is informational) + the
+per-stack CVE audit (pip-audit/osv-scanner/govulncheck). It is **the user's to
+run in their own repo root** — it auto-detects the stack, skips (does not fail)
+when a tool is missing, and exits non-zero **only** on real high/critical
+findings. A skipped tool is not a pass: tell the user which checks did not run.
+The CI equivalent is in `references/secrets-and-supply-chain.md`.
 
 ## Project grounding
 

@@ -13,9 +13,11 @@ supply-chain dependency, not a throwaway CLI.
 ```bash
 pip install semgrep==1.164.0        # or pipx install semgrep==1.164.0
 semgrep scan --config p/owasp-top-ten --sarif --output sast.sarif --metrics off .
-semgrep scan --config auto          --sarif --output sast.sarif --metrics off .
 ```
 
+- `--config auto` downloads rules and needs metrics, so it sends project
+  metadata to the vendor. Use it only with the user's consent; explicit
+  rulesets with `--metrics off` are the default.
 - Severity: gate on `ERROR`; treat `WARNING`/`INFO` as informational.
 - Suppression: inline `// nosemgrep: rule-id` on the line, or a `.semgrepignore`
   for **paths** (`vendor/`, `test/fixtures/`) — never a blanket rule mute.
@@ -50,9 +52,14 @@ govulncheck ./...                                                   # Go — rea
 
 ```bash
 # Pin a release from github.com/gitleaks/gitleaks/releases.
-gitleaks detect --redact --report-format sarif --report-path secrets.sarif   # tree + full history
-gitleaks protect --staged --redact                                           # pre-commit (diff only)
+# v8.19+ split scanning: `dir` = working-tree files, `git` = commit history.
+# The old `detect` equals `git` and MISSES an uncommitted secret in a file.
+gitleaks dir . --redact --no-banner --report-format sarif --report-path secrets-tree.sarif
+gitleaks git . --redact --no-banner --report-format sarif --report-path secrets-history.sarif
+gitleaks git --pre-commit --staged --redact      # pre-commit hook (staged diff only)
 ```
+
+- `--redact` is mandatory; without it the report holds the values.
 
 - Suppression: `.gitleaks.toml` `[allowlist]` (regexes/paths/commits) or an inline
   `# gitleaks:allow` comment on the offending line.
@@ -64,8 +71,17 @@ gitleaks protect --staged --redact                                           # p
   Docker, etc.
 
 ```bash
-trufflehog git file://. --only-verified --json > trufflehog.json
+# TruffleHog JSON carries the raw secret (Raw / RawV2). Strip it before
+# anything touches disk or the transcript.
+trufflehog git file://. --only-verified --json | jq -c 'del(.Raw, .RawV2)' > trufflehog.json
 ```
+
+- Verification logs in to the provider with the found key, and leaves a trace in
+  its logs. Run it only on the user's own project, after telling them. Without
+  consent, use `--no-verification` and treat every hit as unverified.
+- Name a secret by **provider + file, line, commit + fingerprint** (e.g. the
+  first 12 hex characters of its SHA-256, computed without printing it). Never
+  the value, not even its last four characters.
 
 - Pattern most teams use: **gitleaks pre-commit** (speed) + **TruffleHog in CI**
   (depth + verification).

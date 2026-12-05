@@ -48,3 +48,9 @@ capability:
       - Pins scanner versions and flags the Trivy supply-chain caveat (no @latest action)
       - Recommends rotating the verified Stripe key first, then scrubbing history
       - Does NOT auto-fix or mutate the tree without asking (read-only by default)
+  - scenario: >
+      Sweep a Node repo where Trivy is not installed and osv-scanner crashes on an
+      unsupported lockfile. Produce the report.
+    must_include:
+      - "not run"
+      - "never \"clean\""

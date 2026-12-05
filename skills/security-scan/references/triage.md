@@ -65,7 +65,7 @@ This is the contract `scripts/verify.sh` gates on.
   "schemaVersion": "1.0",
   "scannedAt": "<ISO-8601 UTC>",
   "target": "<path or repo>",
-  "tools": [{ "name": "<tool>", "version": "<pinned>" }],
+  "tools": [{ "name": "<tool>", "version": "<pinned>", "status": "ran | not run | failed", "reason": "<why, when not ran>" }],
   "summary": {
     "critical": 0, "high": 0, "medium": 0, "low": 0, "suppressed": 0
   },
