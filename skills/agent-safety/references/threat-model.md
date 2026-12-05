@@ -29,7 +29,10 @@ Before an autonomous loop reaches production, confirm:
 - [ ] Creds are task-scoped and short-lived, not one broad session token.
 - [ ] All external content (web, email, RAG, API, other agents) is delimited as untrusted.
 - [ ] Tool-call args are schema-validated; recipients/domains are allowlisted (exfil guard).
-- [ ] HITL is gated by risk class; irreversible/external actions require approval bound to exact params.
+- [ ] Tool handlers take user/tenant from the session, never from the model's arguments.
+- [ ] Model output is not rendered as auto-loading Markdown images or links to arbitrary hosts.
+- [ ] HITL is gated by risk class; irreversible/external actions require approval bound to exact params,
+      shown as the real call (not a model summary) and never replayed on retry or resume.
 - [ ] Memory is validated before store, isolated per user/session, expiring, PII-redacted.
 - [ ] Runtime caps exist and fail closed: rate, cost, loop/step, wall-clock timeout.
 - [ ] Every tool call is logged (redacted); repeated approval-bypass alerts.

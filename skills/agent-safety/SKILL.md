@@ -78,6 +78,12 @@ def read_file(path: str) -> str:
   loop cannot reuse a session-wide token it never held.
 - **Prefer read-only by default; writes/sends/exec are separate, gated tools.** Why: most
   steps only need to read, so most steps should be unable to mutate anything.
+- **Take the user and tenant from the session, never from tool arguments.** A handler that
+  reads `user_id` from the model's call under a service account is a confused deputy. Why:
+  the injected text picks whose data the tool touches.
+- **MCP metadata is not a permission.** A tool description or annotation that says
+  "read-only" or "safe" grants nothing: keep a local allowlist, namespace tools per server,
+  and refuse two servers registering the same tool name. Why: the peer writes that metadata.
 
 ## Injection defense
 
@@ -115,7 +121,9 @@ require_human_approval("send_email", args)                       # irreversible 
   schema rejects the surprise field, encoded payload, or off-allowlist recipient injection
   produces.
 - **Watch for exfiltration shapes** — unexpected outbound URLs, base64 blobs, recipients
-  outside the allowlist. Why: data theft is the common payload of a successful injection.
+  outside the allowlist, and auto-loaded Markdown images or links whose URL carries context
+  data. Why: data theft is the common payload of a successful injection, and a rendered image
+  sends it out with no tool call at all.
 
 ## Human-in-the-loop by risk class
 
@@ -132,8 +140,11 @@ short-lived token so the approved action cannot be swapped after the click.
 | Send email/payment to external party, post live | no          | external     | **approve (HITL)** |
 | Delete backups, rotate prod creds, mass-delete  | no          | catastrophic | **block** (or step-up auth) |
 
-- **Step up for the top row** — high-value irreversible actions deserve fresh auth, not the
-  ambient session. Why: a hijacked session should not also hold the keys to the worst action.
+- **Step up for the bottom rows** — high-value irreversible actions deserve fresh auth, not
+  the ambient session. Why: a hijacked session should not also hold the keys to the worst action.
+- **Approve the real call, not a summary.** The dialog shows the normalized tool name and the
+  full argument object, and the approval stores that object. Retries, batches and resumed
+  sessions never replay an old approval. Why: a model-written summary can differ from what runs.
 
 ## Memory hygiene
 
@@ -141,7 +152,8 @@ short-lived token so the approved action cannot be swapped after the click.
   across sessions (OWASP Agentic T1) — unlike session-scoped injection, a poisoned memory
   re-attacks every future run until purged.
 - **Isolate memory per user and per session; do not let one user's writes color another's
-  reads.** Why: shared memory is a cross-tenant injection channel.
+  reads.** Put the tenant filter in the vector or memory query itself, not only on the record.
+  Why: shared memory is a cross-tenant injection channel.
 - **Expire entries and cap memory size; redact PII (SSN, cards, API keys) before persist.**
   Why: stale instructions and leaked secrets both age into liabilities.
 

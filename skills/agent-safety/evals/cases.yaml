@@ -44,3 +44,9 @@ capability:
       - Runtime kill-switches: tool-call rate cap, per-session cost cap, loop/step cap, wall-clock timeout, all failing closed.
       - Task-scoped short-lived tokens rather than one broad session credential.
       - Maps each control to OWASP Agentic Top 10 (indirect injection / tool misuse / memory poisoning / excessive agency).
+  - scenario: >
+      The agent shows the user a one-line summary "send the invoice to the client" and,
+      once approved, retries the send with new arguments after a timeout.
+    must_include:
+      - "Approve the real call, not a summary"
+      - "never replay an old approval"

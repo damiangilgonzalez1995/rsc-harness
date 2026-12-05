@@ -25,7 +25,9 @@ rotation, `.gitignore` edits) only when the user asks — a security sweep that
 silently mutates the tree destroys the evidence and the trust.
 
 **Pin and verify your scanners.** Exact versions, verified checksums/SHAs, never
-`@latest` GitHub Actions. In **March 2026 Trivy was supply-chain compromised** —
+`@latest` GitHub Actions. Install them outside the project and call them by
+absolute path — never `npx <scanner>` or a project script, which the repo you
+scan can replace. In **March 2026 Trivy was supply-chain compromised** —
 malicious releases `v0.69.4/0.69.5/0.69.6` and a hijacked
 `aquasecurity/trivy-action` exfiltrated CI secrets. Your scanner runs with repo +
 CI-secret access; an unpinned scanner is itself the attack surface.
@@ -46,7 +48,7 @@ everywhere.
 | Go (`go.mod`/`go.sum`) | Semgrep | osv-scanner (+ `govulncheck` for reachability) | gitleaks | Trivy |
 | Containers (`Dockerfile`, images) | — | Trivy `fs`/`image` | Trivy `--scanners secret` | Trivy `config` |
 | IaC (Terraform/k8s/Helm) | Semgrep (IaC rules) | — | gitleaks | Trivy `config`, Semgrep rulesets |
-| Monorepo (mixed) | Semgrep `auto` | osv-scanner (multi-ecosystem) | gitleaks → TruffleHog | Trivy |
+| Monorepo (mixed) | Semgrep, explicit rulesets | osv-scanner (multi-ecosystem) | gitleaks → TruffleHog | Trivy |
 
 Full install (pinned), flag matrix, and suppression syntax: `references/tools.md`.
 
@@ -65,10 +67,11 @@ dedicated tools below for those, not Semgrep.
 
 ```bash
 # Pin via the CLI version, not @latest. OWASP ruleset, SARIF out.
-semgrep scan --config p/owasp-top-ten --sarif --output sast.sarif .
-# Broader local sweep (community rules), no telemetry:
-semgrep scan --config auto --sarif --output sast.sarif --metrics off .
+semgrep scan --config p/owasp-top-ten --sarif --output sast.sarif --metrics off .
 ```
+
+`--config auto` sends project metadata to the vendor (it needs metrics): use it
+only with the user's consent.
 
 ### SCA — osv-scanner (primary), native auditors (fast pass)
 
@@ -92,11 +95,16 @@ hit to tell a real leaked key from a sample. Scan **history, not just the tree**
 a key deleted in HEAD is still in the pack files and still rotatable.
 
 ```bash
-# gitleaks: redacted SARIF over the working tree AND full git history.
-gitleaks detect --redact --report-format sarif --report-path secrets.sarif
-# TruffleHog: only verified (live) secrets across history.
-trufflehog git file://. --only-verified --json > trufflehog.json
+# gitleaks v8.19+: `dir` = working tree, `git` = history. `detect` misses uncommitted files.
+gitleaks dir . --redact --report-format sarif --report-path secrets-tree.sarif
+gitleaks git . --redact --report-format sarif --report-path secrets-history.sarif
+# TruffleHog: only verified (live) secrets; strip the raw value before it hits disk.
+trufflehog git file://. --only-verified --json | jq -c 'del(.Raw, .RawV2)' > trufflehog.json
 ```
+
+TruffleHog verification logs in to the provider with the found key: tell the
+user first, or run `--no-verification`. A secret is named by provider, location
+and fingerprint, never by its value.
 
 ### Misconfig / IaC — Trivy (PINNED — see the caveat above)
 
@@ -112,6 +120,17 @@ trivy fs --scanners vuln,secret,misconfig --format sarif --output trivy.sarif .
 ## Triage — turn noise into a ranked report
 
 The deliverable is not the four SARIF files. It is a deduped, ranked report.
+
+Two rules come first:
+
+- **A scanner hit is a candidate, never a finding.** Trace it in the code
+  (reachable, attacker-controlled, meaningful sink) before you call it a
+  vulnerability. Scanner severity only says what to check first.
+- **A scanner that did not run is "not run", never "clean".** Missing binary,
+  crash, unsupported lockfile, a skipped step: record each with its reason. A
+  class with no tool that ran is reported as not reviewed. Most tools exit
+  non-zero both for "found issues" and for "crashed" — read the output, not
+  just the exit code.
 
 1. **Merge + dedupe.** Cross-tool overlap is real (osv-scanner and Trivy both
    flag the same CVE; gitleaks and TruffleHog both flag the same key). Key on
@@ -148,7 +167,10 @@ Emit one `security-scan-report.json` — the machine-checkable contract CI gates
   "schemaVersion": "1.0",
   "scannedAt": "2026-06-02T10:00:00Z",
   "target": ".",
-  "tools": [{ "name": "osv-scanner", "version": "2.0.2" }],
+  "tools": [
+    { "name": "osv-scanner", "version": "2.0.2", "status": "ran" },
+    { "name": "trivy", "version": null, "status": "not run", "reason": "no verified binary" }
+  ],
   "summary": { "critical": 1, "high": 2, "medium": 7, "low": 14, "suppressed": 18 },
   "findings": [
     {
@@ -168,6 +190,8 @@ Emit one `security-scan-report.json` — the machine-checkable contract CI gates
 
 - `status` is one of `open | suppressed | fixed`; `severity` one of
   `critical | high | medium | low`. Schema in full: `references/triage.md`.
+- Each `tools[]` entry carries `status` (`ran | not run | failed`) and, when it
+  did not run, a `reason`. The summary names every class left unreviewed.
 - **Gate rule:** any `open` finding at `critical` (and, on a strict gate, `high`)
   → fail. `suppressed` never fails. `scripts/verify.sh` enforces exactly this and
   exits `0` on a clean/empty report (no false failure).
@@ -195,6 +219,7 @@ Emit one `security-scan-report.json` — the machine-checkable contract CI gates
 |---|---|
 | Pulling `aquasecurity/trivy-action@latest` because it is the official action | March 2026: a hijacked tag stole CI secrets. Pin a full SHA, verify provenance. |
 | Treating every scanner finding as a bug to fix | Most are noise. Rank by reachable + exposed + sensitive sink; report the few that matter. |
+| Reporting a class as clean when its scanner never ran | Write "not run" with the reason; give the user the command to run it. |
 | Calling the repo clean after scanning only the working tree | History holds the deleted keys. Scan git history; a removed-in-HEAD key is still leaked and live. |
 | Declaring deps fine because `npm audit` is clean | Native auditors miss transitive CVEs. Run osv-scanner/Trivy too; native is the fast pass, not the only pass. |
 | Committing a blanket `.semgrepignore` to quiet CI | A blanket ignore hides the next real bug. Suppress per-finding with a written justification + expiry. |
