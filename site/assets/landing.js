@@ -2,6 +2,7 @@
 // plankton.js is a prebuilt bundle of ascii-animals (MIT), plankton only, built with esbuild.
 import { AnimalEngine, plankton } from "./plankton.js";
 import { mountKernel } from "./kernel.js";
+import { mountMethod } from "./method.js";
 import { mountBrain, mountMemoryChat } from "./brain.js";
 import { tabbedTerminal, loopTerminal } from "./terminal.js";
 
@@ -11,12 +12,15 @@ const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /* ── the sea ─────────────────────────────────────────── */
 // Cell size in CSS px. The engine sizes cells from the width (width / 124 / detail),
-// so pick the detail that gives this size on any screen. Smaller = finer, but more work per frame.
-const CELL = 1.25;
+// so pick the detail that gives this size on any screen. 1 CSS px is the finest that stays fluid:
+// one device pixel (0.5 on retina) quadruples the cells and drops to ~17 fps.
+const CELL = 1;
+// Fish per screen: the engine places one per ~170,000 px² at density 1 (about 8 on a laptop).
+const FISH = 0.8;
 const detailFor = (width) => Math.max(1, width / 124 / CELL);
 const sea = $("#sea");
 try {
-  const engine = new AnimalEngine(sea, { animal: plankton, theme: "dark", tuning: { detail: detailFor(innerWidth) } });
+  const engine = new AnimalEngine(sea, { animal: plankton, theme: "dark", tuning: { detail: detailFor(innerWidth), density: FISH, wake: 1.8, glow: 1.7, plankton: 0.9, afterglow: 2.6, brush: 5, splash: 0.4 } });
   let resizeTimer = 0;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -36,6 +40,8 @@ try {
 /* ── kernel + memory ─────────────────────────────────── */
 const kernel = $("#kernel");
 if (kernel) mountKernel(kernel);
+const method = $("#metodo");
+if (method) mountMethod(method);
 
 const brainRoot = $("#brain");
 if (brainRoot) {
@@ -56,6 +62,20 @@ const SKILLS = {
       { k: "⛔ Bloqueos", v: '<span class="t-bad">falta el client ID de Google</span>' },
       { k: "📌 Resumen", v: "<b>con el ID, listo hoy</b>" },
       ['<span class="t-dim">— sin muros de texto</span>', 600],
+    ],
+  },
+  wayfinder: {
+    title: "claude · /wayfinder", foot: "skill · wayfinder", busy: "trazando el mapa",
+    prompt: "›", cmd: "/wayfinder migrar los pagos a Stripe", hint: '<b>/wayfinder</b>  <span class="t-dim">demasiado grande para una sesión</span>',
+    lines: [
+      { spin: "nombrando el destino…", done: '<span class="t-dim">destino:</span> la spec de la migración', delay: 200 },
+      { spin: "mapeando la frontera en anchura…", done: "6 decisiones abiertas · 2 tomables ya", ms: 1200 },
+      { spin: "gh issue create --label wayfinder:map", done: "<b>mapa</b> creado en el issue tracker", ms: 900 },
+      { k: '<span class="t-ok">●</span> frontera', v: "¿webhooks o polling?" },
+      { k: '<span class="t-warn">●</span> bloqueado', v: "¿cómo migrar las suscripciones?" },
+      { k: '<span class="t-dim">░</span> niebla', v: '<span class="t-dim">aún sin especificar</span>' },
+      { bar: "una sesión · un ticket de decisión", done: "decidido: webhooks · la niebla se despeja", ms: 1300 },
+      ['<span class="t-dim">— planifica, no ejecuta · camino claro →</span> <b>to-spec</b>', 600],
     ],
   },
   pr: {
@@ -288,6 +308,7 @@ if (wall) {
 $$("[data-count]").forEach((el) => {
   const end = +el.dataset.count;
   const fmt = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); // 2320 → 2.320, as the README writes it
+  el.dataset.final = fmt(end); // CSS reserves this width, so the text beside it does not move while it counts
   new IntersectionObserver(([e], io) => {
     if (!e.isIntersecting) return;
     io.disconnect();

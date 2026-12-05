@@ -1,394 +1,637 @@
-// Memory: a 3D graph of the project's wiki (docs/wiki/) fed by a chat.
-// Session 1 asks the agent to remember things; each one flies into the graph and is born as a page.
-// Session 2 starts blank: the agent reads those pages back, and their path from index.md lights up.
-// Adapted from the brain graph on the original rsc-harness site (MIT).
+// Memory: the project's wiki (docs/wiki/) as a system of orbits, fed by a chat.
+// index.md is the core in the middle, a light that breathes. Each folder is a thin orbit, tilted in 3D
+// at its own angle and radius, in its own colour; its pages are beads of light running along it.
+// Session 1 asks the agent to remember things: a spark flies from the chat, the orbit lights up and a
+// new bead is born on it. Session 2 starts dark: the orbits wake one by one from the core, and a gold
+// arc runs from index.md to each page the agent reads back.
+// Drawn on a <canvas> (antialiased, at the screen's pixel ratio); same family as the hero's kernel.
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const wait = (ms) => pause(reduce ? 0 : ms);
 const TAU = Math.PI * 2;
-const easeBack = (t) => { const c = 1.7, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 const ease = (k, dt, tau) => k * (1 - Math.exp(-dt / tau));
-const turn = (from, to) => { let d = (to - from) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
-const hexA = (hex, a) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`;
-};
-const FONT = "11px 'Geist Mono', ui-monospace, Menlo, monospace";
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeOut = (t) => 1 - (1 - t) ** 3;
+const easeBack = (t) => { const c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
+const D = 4.6; // camera distance, in model units (the outer orbit's radius is 1)
+const N = 192; // points per orbit
+const LIT = 5200; // how long a page that was read stays gold
+const RAY = 460; // how long the gold arc takes to reach its page
+const BORN = 2600; // how long a new page keeps its burst
+const GOLD = [255, 214, 120];
+const MONO = '"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace';
 
-const CL = [
-  { name: "decisiones", col: "#28e1ff", pages: ["decisiones.md", "log.md", "gaps.md"] },
-  { name: "stack", col: "#7fd4ff", pages: ["stack/postgres.md", "stack/nextjs.md", "stack/deploy.md"] },
-  { name: "specs", col: "#9d8cff", pages: ["specs/login.md", "specs/csv-export.md", "specs/pagos.md"] },
-  { name: "adr", col: "#c6a8ff", pages: ["adr/0001-sesiones.md", "adr/0002-colas.md"] },
-  { name: "glosario", col: "#5ef2c6", pages: ["glosario.md"] },
-  { name: "producto", col: "#dfe6f2", pages: ["producto/precios.md", "producto/usuarios.md"] },
-  { name: "raw", col: "#5e687c", pages: ["raw/reunion-10-09.md", "raw/entrevista-ana.md"] },
+// One orbit per folder: radius, tilt (inc) and the direction it tilts towards (node), both in radians.
+// lab: where its name sits, as a direction on screen (degrees, 0 = right, 90 = down).
+const FOLDERS = [
+  { name: "decisiones", hex: "#28e1ff", r: 0.4, inc: 0.52, node: 0.35, lab: 96, pages: ["log.md", "gaps.md", "no-tocar.md", "convenciones.md", "ramas.md", "revisiones.md"] },
+  { name: "stack", hex: "#7fd4ff", r: 0.5, inc: -0.36, node: 1.45, lab: -64, pages: ["nextjs.md", "deploy.md", "redis.md", "tests.md", "ci.md"] },
+  { name: "specs", hex: "#9d8cff", r: 0.6, inc: 0.24, node: 2.5, lab: 62, pages: ["login.md", "pagos.md", "admin.md", "busqueda.md", "avisos.md"] },
+  { name: "adr", hex: "#c6a8ff", r: 0.7, inc: -0.48, node: 0.85, lab: -116, pages: ["0001-sesiones.md", "0002-colas.md", "0003-cache.md", "0004-auth.md"] },
+  { name: "glosario", hex: "#5ef2c6", r: 0.8, inc: 0.4, node: 2.05, lab: 122, pages: ["terminos.md", "roles.md", "estados.md", "metricas.md"] },
+  { name: "producto", hex: "#dfe6f2", r: 0.9, inc: -0.2, node: 2.9, lab: -50, pages: ["precios.md", "usuarios.md", "roadmap.md", "onboarding.md", "planes.md"] },
+  { name: "raw", hex: "#5e687c", r: 1, inc: 0.13, node: 1.7, lab: 78, pages: ["reunion-10-09.md", "entrevista-ana.md", "notas-llamada.md", "daily-10-11.md", "errores-api.md", "contrato.md"] },
 ];
-const INBOX = ["inbox/notas-llamada.pdf", "inbox/precios-v3.xlsx", "inbox/daily-10-11.txt", "inbox/contrato.docx", "inbox/errores-api.log", "inbox/roadmap-q4.md"];
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
+const css = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${clamp(a, 0, 1).toFixed(3)})`;
 
-// one soft radial sprite per colour: cheap bloom with additive blending
-const sprites = new Map();
-function sprite(col) {
-  let c = sprites.get(col);
-  if (c) return c;
-  c = document.createElement("canvas"); c.width = c.height = 64;
-  const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, hexA(col, 0.85)); gr.addColorStop(0.22, hexA(col, 0.32)); gr.addColorStop(1, hexA(col, 0));
-  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-  sprites.set(col, c);
-  return c;
+/** A soft round glow of one colour, drawn once and stamped with drawImage. */
+function sprite(c, size = 96) {
+  const s = document.createElement("canvas"); s.width = s.height = size;
+  const g = s.getContext("2d"), h = size / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
+  gr.addColorStop(0, css(mix(c, [255, 255, 255], 0.55), 1));
+  gr.addColorStop(0.12, css(c, 0.75));
+  gr.addColorStop(0.35, css(c, 0.2));
+  gr.addColorStop(0.65, css(c, 0.05));
+  gr.addColorStop(1, css(c, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  return s;
+}
+/** The core's halo: white heat, cyan, then a violet haze. */
+function haloSprite(hot) {
+  const s = document.createElement("canvas"), size = 256; s.width = s.height = size;
+  const g = s.getContext("2d"), h = size / 2, gr = g.createRadialGradient(h, h, 0, h, h, h);
+  const a = hot ? GOLD : [40, 225, 255], b = hot ? [255, 170, 90] : [157, 140, 255];
+  gr.addColorStop(0, "rgba(255,255,255,1)");
+  gr.addColorStop(0.07, css(mix(a, [255, 255, 255], 0.5), 0.95));
+  gr.addColorStop(0.18, css(a, 0.5));
+  gr.addColorStop(0.38, css(b, 0.16));
+  gr.addColorStop(0.7, css(b, 0.04));
+  gr.addColorStop(1, css(b, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  return s;
 }
 
 export function mountBrain(root) {
-  const cv = root.querySelector("canvas");
-  const c2 = cv.getContext("2d");
+  const cv = root.querySelector(".brain-cv");
+  const ctx = cv.getContext("2d");
   const $ = (s) => root.querySelector(s);
-  const feed = $(".brain-feed"), tip = $(".brain-tip"), pagesEl = $(".b-pages"), linksEl = $(".b-links");
-  const small = innerWidth < 620;
-  const GROW = reduce ? 1 : 950;
-  const R = Math.random;
-  const g = () => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+  const feed = $(".brain-feed"), tip = $(".brain-tip"), pagesEl = $(".b-pages"), dirsEl = $(".b-dirs");
+  const WHITE = sprite([255, 255, 255]), GOLDS = sprite(GOLD), HALO = haloSprite(false), HALO_HOT = haloSprite(true);
 
-  const nodes = [], links = [];
-  let started = false;
-  const add = (n, parent, t0) => {
-    Object.assign(n, { parent: parent || null, adj: [], deg: 0, ph: R() * TAU, t0: t0 ?? (reduce ? -1e9 : Infinity), cur: { x: n.x, y: n.y, z: n.z } });
-    nodes.push(n);
-    return n;
+  // ── the wiki: orbits and their beads ──
+  const orbits = FOLDERS.map((f, i) => {
+    const ci = Math.cos(f.inc), si = Math.sin(f.inc), cn = Math.cos(f.node), sn = Math.sin(f.node);
+    const rgb = rgbOf(f.hex);
+    return {
+      ...f, i, rgb, spr: sprite(rgb), text: mix(rgb, [255, 255, 255], f.name === "raw" ? 0.4 : 0.18),
+      U: [cn, 0, -sn], V: [ci * sn, si, ci * cn], // the orbit's plane, in model space
+      u: [0, 0, 0], v: [0, 0, 0], // …and in camera space, every frame
+      w: 0.11 * Math.pow(f.r, -1.5), // angular speed, rad per second: inner orbits run faster
+      beads: [], base: f.pages.length, on: reduce ? 1 : 0, onT: reduce ? 1 : 0, lit: reduce, igniteAt: Infinity, flash: -1e9, gold: -1e9,
+      sx: new Float32Array(N), sy: new Float32Array(N), sz: new Float32Array(N), labK: 0,
+    };
+  });
+  const beads = [];
+  const bead = (o, label, ph, learned = false) => {
+    const b = { o, label, ph, learned, born: 0, read: 0, tag: 0, x: 0, y: 0, z: 0, q: 0, a: 0 };
+    o.beads.push(b); beads.push(b);
+    return b;
   };
-  const link = (a, b) => { const l = { a, b, ph: R(), lit: -1e9 }; links.push(l); a.adj.push(l); b.adj.push(l); a.deg++; b.deg++; return l; };
-  const edge = (a, b) => a.adj.find((l) => l.a === b || l.b === b);
+  orbits.forEach((o) => o.pages.forEach((p, k) => bead(o, `${o.name}/${p}`, (k / o.pages.length) * TAU + (hash(o.i, k) - 0.5) * 0.7)));
+  const find = (label) => beads.find((b) => b.label === label);
+  const orbitOf = (name) => orbits.find((o) => o.name === name);
+  const pending = new Map(); // pages the chat is about to save: where on their orbit they will be born
 
-  // the wiki: index.md, one hub per folder, pages around it
-  const hub = add({ x: 0, y: 0, z: 0, r: 7, label: "index.md", col: "#28e1ff", hub: true });
-  CL.forEach((cl, i) => {
-    const t = (i / CL.length) * TAU, p = Math.acos(2 * ((i + 0.5) / CL.length) - 1);
-    const cx = Math.sin(p) * Math.cos(t) * 1.05, cy = Math.cos(p) * 0.9, cz = Math.sin(p) * Math.sin(t) * 1.05;
-    const h = add({ x: cx, y: cy, z: cz, r: 5, label: cl.name + "/", col: cl.col, hub: true, ci: i }, hub);
-    link(hub, h); cl.h = h; cl.members = [h];
-    const count = small ? 18 + Math.floor(R() * 10) : 40 + Math.floor(R() * 20);
-    for (let k = 0; k < count; k++) {
-      const named = cl.pages[k];
-      const parent = k % 3 === 0 ? h : cl.members[Math.floor(R() * cl.members.length)];
-      const n = add({ x: cx + g() * 0.22, y: cy + g() * 0.22, z: cz + g() * 0.22, r: named ? 3 : 1.5 + R() * 1.2, label: named || `${cl.name}/nota-${k + 1}.md`, col: cl.col }, parent);
-      link(parent, n); cl.members.push(n);
-      if (R() < 0.12) { const o = CL[Math.floor(R() * CL.length)]; if (o.members) link(n, o.members[Math.floor(R() * o.members.length)]); }
+  // far dust, fixed to the panel, drifting a little against the turn
+  const dust = Array.from({ length: 46 }, (_, i) => ({ u: hash(i, 1), v: hash(i, 2), d: 0.25 + hash(i, 3) * 0.75, ph: hash(i, 4) * TAU }));
+
+  // ── camera ──
+  let W = 0, H = 0, dpr = 1, S = 200, CX = 0, CY = 0, rc = 18, scale = 1;
+  let ry = 0.55, rx = 0.5, baseRx = 0.5;
+  const AUTO = reduce ? 0 : 0.00011; // rad per ms: a full turn in ~57 s
+  let vel = AUTO, drag = null, focus = null, mx = -1, my = -1;
+  let clock = 0, spd = 1, spdT = 1, core = reduce ? 1 : 0, coreT = 1, coreFlare = -1e9, coreHot = -1e9, shell = -1e9;
+  let dim = 0, dimT = 0, holdUntil = 0, started = false;
+  let blocks = []; // HUD rectangles labels keep out of
+  const rays = [];
+  const C = [0, 0, 0];
+  let c1 = 1, s1 = 0, c2 = 1, s2 = 0;
+  const setRot = (ry_, rx_) => { c1 = Math.cos(ry_); s1 = Math.sin(ry_); c2 = Math.cos(rx_); s2 = Math.sin(rx_); };
+  const toCam = (v, out) => {
+    const x1 = v[0] * c1 - v[2] * s1, z1 = v[0] * s1 + v[2] * c1;
+    out[0] = x1; out[1] = v[1] * c2 - z1 * s2; out[2] = v[1] * s2 + z1 * c2;
+    return out;
+  };
+  const camOrbits = () => { for (const o of orbits) { toCam(o.U, o.u); toCam(o.V, o.v); } };
+  // a point on an orbit at angle a, in camera space → screen
+  const onOrbit = (o, a, out) => {
+    const c = Math.cos(a) * o.r, s = Math.sin(a) * o.r;
+    const x = o.u[0] * c + o.v[0] * s, y = o.u[1] * c + o.v[1] * s, z = o.u[2] * c + o.v[2] * s, f = D / (D - z);
+    out[0] = CX + x * S * f; out[1] = CY - y * S * f; out[2] = z;
+    return out;
+  };
+  const angleOf = (b) => b.ph + b.o.w * clock;
+  const frontOf = (o) => Math.atan2(o.v[2], o.u[2]); // the angle where an orbit comes closest to the viewer
+  const depth = (z) => clamp((z / 1.02 + 1) / 2, 0, 1); // 0 far … 1 near
+  // things behind the core fade where the core covers them
+  const occ = (x, y, z) => (z >= 0 ? 1 : 1 - clamp(-z / 0.18, 0, 1) * (1 - (0.1 + 0.9 * smooth(rc * 0.7, rc * 2.6, Math.hypot(x - CX, y - CY)))));
+
+  /** Fit the system to the panel: as big as the width allows, seen from as high as the height allows. */
+  function fitCamera() {
+    const top = 44, bottom = W < 520 ? 34 : 30, side = 12, avail = H - top - bottom;
+    let best = null;
+    for (let r = W / H < 1 ? 1.02 : 0.84; r >= 0.4; r -= 0.03) {
+      let mX = 0, yT = 0, yB = 0;
+      for (let k = 0; k < 24; k++) for (const rr of [r - 0.06, r + 0.06]) {
+        setRot((k / 24) * TAU, rr);
+        for (const o of orbits) {
+          toCam(o.U, o.u); toCam(o.V, o.v);
+          for (let j = 0; j < 48; j++) {
+            const a = (j / 48) * TAU, c = Math.cos(a) * o.r, s = Math.sin(a) * o.r;
+            const x = o.u[0] * c + o.v[0] * s, y = o.u[1] * c + o.v[1] * s, z = o.u[2] * c + o.v[2] * s, f = D / (D - z);
+            mX = Math.max(mX, Math.abs(x * f)); yT = Math.max(yT, y * f); yB = Math.max(yB, -y * f);
+          }
+        }
+      }
+      const sw = (W / 2 - side) / mX, sh = avail / (yT + yB), s = Math.min(sw, sh);
+      if (!best || s > best.s * 1.001 || (sh >= sw && !best.fits)) best = { s, r, yT, yB, fits: sh >= sw };
+      if (sh >= sw) break; // the highest view that still fills the width
     }
-  });
-  $(".brain-legend").innerHTML = CL.map((cl) => `<span><i style="background:${cl.col}"></i>${cl.name}</span>`).join("");
-
-  // dust far behind the graph: parallax gives the space its depth
-  const stars = Array.from({ length: small ? 110 : 240 }, () => {
-    const t = R() * TAU, p = Math.acos(2 * R() - 1), r = 1.9 + R() * 1.3;
-    return { x: r * Math.sin(p) * Math.cos(t), y: r * Math.cos(p) * 0.75, z: r * Math.sin(p) * Math.sin(t), ph: R() * TAU, s: 0.4 + R() * 0.6 };
-  });
-
-  // big bang: index.md first, then every page grows out of the one it links from
-  function birth(now) {
-    started = true;
-    if (reduce) { nodes.forEach((n) => { n.t0 = -1e9; }); return; }
-    for (const n of nodes) {
-      if (n.t0 !== Infinity) continue;
-      if (!n.parent) n.t0 = now + 150;
-      else if (n.hub) n.t0 = n.parent.t0 + 260 + n.ci * 120;
-      else n.t0 = Math.min(now + 4200, n.parent.t0 + 140 + R() * 650);
-    }
+    S = best.s; baseRx = rx = best.r;
+    CY = top + best.yT * S + (avail - S * (best.yT + best.yB)) / 2; CX = W / 2;
+    rc = clamp(S * 0.075, 13, 24); scale = clamp(S / 260, 0.72, 1.12);
   }
 
-  let W = 0, H = 0, dirty = true;
-  const size = () => {
-    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-    W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; c2.setTransform(dpr, 0, 0, dpr, 0, 0);
-    dirty = true; kick();
+  const fit = () => {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = w; H = h;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const cr = cv.getBoundingClientRect();
+    blocks = [...root.querySelectorAll(".brain-hud, .brain-drag, .brain-feed")].map((el) => {
+      const r = el.getBoundingClientRect(), feedBox = el.classList.contains("brain-feed");
+      if (!r.width && !feedBox) return null;
+      if (feedBox && getComputedStyle(el).display === "none") return null;
+      // the feed grows to two lines: keep its whole box free even while it is empty
+      const x0 = r.left - cr.left - 6, y1 = r.bottom - cr.top + 4;
+      return feedBox ? [x0, y1 - 40, x0 + w * 0.5, y1] : [x0, r.top - cr.top - 4, r.right - cr.left + 6, y1];
+    }).filter(Boolean);
+    fitCamera();
+    kick();
   };
-
-  // camera
-  const AUTO = reduce ? 0 : 0.00013;               // rad per ms, the original's slow spin
-  let ry = 0.4, rx = -0.22, vel = AUTO, zoom = reduce ? 1 : 0.7, zoomT = 1;
-  let drag = null, focus = null, mx = -1, my = -1, hover = null;
-  let awake = 1, awakeT = 1, dim = 0, dimT = 0, holdUntil = 0, busyUntil = 0;
 
   cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, ry, rx, lx: e.clientX, lt: performance.now() }; focus = null; cv.setPointerCapture(e.pointerId); kick(); });
   cv.addEventListener("pointermove", (e) => {
     const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top;
     if (drag) {
       const t = performance.now();
-      ry = drag.ry + (e.clientX - drag.x) * 0.006; rx = clamp(drag.rx + (e.clientY - drag.y) * 0.004, -1.2, 1.2);
-      if (t > drag.lt) vel = clamp(((e.clientX - drag.lx) * 0.006) / (t - drag.lt), -0.004, 0.004);
+      ry = drag.ry + (e.clientX - drag.x) * 0.007; rx = clamp(drag.rx + (e.clientY - drag.y) * 0.004, baseRx - 0.35, baseRx + 0.35);
+      if (t > drag.lt) vel = clamp(((e.clientX - drag.lx) * 0.007) / (t - drag.lt), -0.004, 0.004);
       drag.lx = e.clientX; drag.lt = t;
     }
-    dirty = true; kick();
+    kick();
   });
   const release = () => { drag = null; if (reduce) vel = 0; };
   cv.addEventListener("pointerup", release);
   cv.addEventListener("pointercancel", release);
-  cv.addEventListener("pointerleave", () => { mx = -1; hover = null; tip.style.opacity = 0; dirty = true; kick(); });
+  cv.addEventListener("pointerleave", () => { mx = -1; tip.style.opacity = 0; kick(); });
 
-  const log = (text) => {
-    const line = document.createElement("div"); line.className = "new"; line.textContent = text; feed.prepend(line);
-    setTimeout(() => line.classList.remove("new"), 1400);
-    while (feed.children.length > 4) feed.lastChild.remove();
+  const log = (html) => {
+    const line = document.createElement("div"); line.className = "new"; line.innerHTML = html; feed.prepend(line);
+    setTimeout(() => line.classList.remove("new"), 1600);
+    while (feed.children.length > 2) feed.lastChild.remove();
   };
   const flash = () => { root.classList.remove("pulse"); void root.offsetWidth; root.classList.add("pulse"); };
 
-  // documents from the inbox fly in and become pages
-  const flying = []; let inboxI = 0;
-  const spawn = () => {
-    if (nodes.length > (small ? 260 : 520)) return;
-    const cl = CL[Math.floor(R() * (CL.length - 1))], target = cl.members[Math.floor(R() * cl.members.length)];
-    const a = R() * TAU;
-    flying.push({ x: Math.cos(a) * 2.4, y: (R() - 0.5) * 1.6, z: Math.sin(a) * 2.4, t: 0, target, cl, name: INBOX[inboxI++ % INBOX.length] });
-  };
-  const arrive = (f, now) => {
-    const label = f.cl.name + "/" + f.name.replace("inbox/", "").replace(/\.\w+$/, ".md");
-    const n = add({ x: f.target.x + g() * 0.12, y: f.target.y + g() * 0.12, z: f.target.z + g() * 0.12, r: 2.4, label, col: f.cl.col }, f.target, now);
-    n.ring = now; link(f.target, n); f.cl.members.push(n);
-    log(`${f.name}  →  wiki/${label}`);
-  };
-
-  function proj(p) {
-    const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
-    let x = p.x * cy - p.z * sy, z = p.x * sy + p.z * cy;
-    const y = p.y * cx - z * sx; z = p.y * sx + z * cx;
-    const base = Math.min(W, H) * 0.29, d = 3.4, s = base * zoom * d / (d - z);
-    return [W / 2 + x * s, H / 2 + y * s, z, s / base];
+  // where a page is now (or, for one about to be saved, where it will be born): model space and screen
+  const P = [0, 0, 0];
+  function spot(label, name) {
+    let b = find(label);
+    if (b) return { o: b.o, a: angleOf(b) };
+    const o = orbitOf(name) || orbits[0];
+    let p = pending.get(label);
+    if (!p) {
+      // born on the near half of its orbit, well clear of the core, leaning towards the chat;
+      // chosen for where it will be when the spark lands (~1.2 s from now)
+      setRot(ry, rx); camOrbits();
+      let bestA = frontOf(o), bs = -1e9;
+      for (let j = 0; j < 72; j++) {
+        const a = (j / 72) * TAU; onOrbit(o, a, P);
+        if (P[2] < -0.04) continue;
+        const sc = Math.hypot(P[0] - CX, P[1] - CY) + P[2] * S * 0.2 - (P[0] - CX) * (W > 700 ? 0.15 : 0);
+        if (sc > bs) { bs = sc; bestA = a; }
+      }
+      p = { o, ph: bestA - o.w * (clock + 1.2) };
+      pending.set(label, p);
+    }
+    return { o: p.o, a: p.ph + p.o.w * clock };
   }
-  const find = (label) => nodes.find((x) => x.label === label);
-  const faceTo = (n, ms) => { if (reduce) return; focus = { ry: Math.atan2(n.x, n.z), until: performance.now() + ms }; };
+  // while a spark is on its way the turn slows almost to a stop, so its target holds still
+  const steady = (ms) => { if (!reduce) focus = { until: Math.max(focus ? focus.until : 0, performance.now() + ms) }; };
 
-  // recall: a comet runs index.md → folder → page, lighting every link it crosses
-  const trails = [];
-  const SEG = reduce ? 0 : 300;
+  // the agent reads a page back: a gold arc runs from index.md to it
   function trace(label) {
-    const n = find(label); if (!n) return;
-    const path = []; for (let p = n; p; p = p.parent) path.unshift(p);
     const now = performance.now();
-    trails.push({ path, t0: now });
-    dimT = 1; zoomT = 1.08; holdUntil = Math.max(holdUntil, now + path.length * SEG + 4200);
-    busyUntil = Math.max(busyUntil, holdUntil + 600);
-    if (n !== hub) faceTo(n, 2400);
-    dirty = true; kick();
+    if (label === "index.md") { coreHot = now; kick(); return; }
+    const b = find(label); if (!b) return;
+    rays.push({ b, t0: now, hit: false });
+    dimT = 1; holdUntil = Math.max(holdUntil, now + RAY + LIT * 0.7);
+    log(`leído <b class="r">${label}</b>`);
+    kick();
+  }
+
+  // the orbits light up one by one, from the core outwards, as a wave leaves it
+  const WAVE = 2300;
+  function ignite(now) {
+    shell = now; coreFlare = now;
+    for (const o of orbits) {
+      if (reduce) { o.onT = 1; o.on = 1; o.lit = true; continue; }
+      o.igniteAt = now + 120 + (o.r / 1.06) * (WAVE - 300);
+    }
   }
 
   const api = {
-    // where a page is on screen; a page that does not exist yet lands on its folder
+    // where a page is on screen, in viewport pixels; a page not saved yet lands where it will be born
     screenOf(label, clusterName) {
-      const cl = CL.find((c) => c.name === clusterName);
-      const n = find(label) || (cl && cl.h); if (!n || !W) return null;
-      const r = cv.getBoundingClientRect(), p = proj(n.cur);
-      return [r.left + p[0], r.top + p[1]];
+      if (!W) return null;
+      const { o, a } = spot(label, clusterName);
+      setRot(ry, rx); camOrbits(); onOrbit(o, a, P);
+      const r = cv.getBoundingClientRect();
+      return [r.left + P[0], r.top + P[1]];
     },
     focus(label, clusterName) {
-      const cl = CL.find((c) => c.name === clusterName);
-      const n = find(label) || (cl && cl.h); if (n) faceTo(n, 2600);
-      zoomT = 1.06; holdUntil = Math.max(holdUntil, performance.now() + 2600); kick();
+      spot(label, clusterName);
+      steady(2400);
+      kick();
     },
     learn(label, clusterName) {
-      const cl = CL.find((c) => c.name === clusterName) || CL[0];
       const now = performance.now();
-      let n = find(label);
-      if (!n) {
-        n = add({ x: cl.h.x + g() * 0.16, y: cl.h.y + g() * 0.16, z: cl.h.z + g() * 0.16, r: 3.4, label, col: cl.col }, cl.h, started ? now : undefined);
-        link(cl.h, n); cl.members.push(n);
-        for (let k = 0; k < 3; k++) {
-          const m = add({ x: n.x + g() * 0.09, y: n.y + g() * 0.09, z: n.z + g() * 0.09, r: 1.6, label: label.replace(".md", "") + "#" + (k + 1), col: cl.col }, n, started ? now + 380 + k * 160 : undefined);
-          link(n, m);
-        }
-      } else if (started) n.t0 = Math.min(n.t0, now);
-      n.r = Math.max(n.r, 3.4); n.ring = now; n.boom = now; n.tag = now; n.hot = now;
-      faceTo(n, 2200); zoomT = 1.1; holdUntil = Math.max(holdUntil, now + 2200); busyUntil = Math.max(busyUntil, now + 3600);
-      log(`chat  →  wiki/${label}`); flash(); dirty = true; kick();
+      let b = find(label);
+      if (!b) {
+        const { o, a } = spot(label, clusterName);
+        b = bead(o, label, a - o.w * clock, true);
+        pending.delete(label);
+      }
+      b.born = reduce ? 0 : now; b.tag = now;
+      b.o.flash = reduce ? -1e9 : now; b.o.lit = true;
+      if (!reduce) { steady(1600); dimT = Math.max(dimT, 0.5); holdUntil = Math.max(holdUntil, now + 2400); }
+      log(`chat → <b>wiki/${label}</b>`); flash(); kick();
     },
     trace,
     recall(labels) { labels.forEach((l, i) => setTimeout(() => trace(l), reduce ? 0 : i * 520)); },
-    // the night between sessions: the graph dims and slows; the morning wakes it from index.md
-    sleep() { awakeT = 0.22; root.classList.add("asleep"); busyUntil = performance.now() + 1200; kick(); },
+    // the night between sessions: everything goes dark and slows; the morning wakes it from index.md
+    sleep() {
+      coreT = 0.22; spdT = 0.25;
+      for (const o of orbits) { o.onT = 0.06; o.igniteAt = Infinity; }
+      root.classList.add("asleep"); kick();
+    },
     wake() {
-      const now = performance.now();
-      awakeT = 1; root.classList.remove("asleep");
-      hub.ring = now; CL.forEach((cl, i) => { cl.h.ring = now + 180 + i * 90; });
-      busyUntil = now + 2400; kick();
+      coreT = 1; spdT = 1;
+      root.classList.remove("asleep");
+      ignite(performance.now());
+      kick();
+    },
+    // a new loop of the chat: the pages it saved are forgotten so they can be born again
+    reset() {
+      for (let i = beads.length - 1; i >= 0; i--) if (beads[i].learned) beads.splice(i, 1);
+      for (const o of orbits) { o.beads = o.beads.filter((b) => !b.learned); o.flash = o.gold = -1e9; }
+      for (const b of beads) b.tag = b.read = b.born = 0;
+      rays.length = 0; pending.clear(); feed.textContent = "";
+      kick();
     },
   };
 
+  // ── drawing ──
+  const age = (t, now) => (reduce ? (t > 0 ? 700 : 1e9) : t > now ? 1e9 : now - t); // under reduced motion, the moment just after
+  let nShown = -1, dShown = -1, last = 0;
+
+  // a name written along its orbit, centred on the point that lies towards `deg` on screen
+  const labelFont = () => `500 ${W < 520 ? 10 : 10.5}px ${MONO}`;
+  function placeLabel(o, deg) {
+    const t = (deg * Math.PI) / 180, tx = Math.cos(t), ty = Math.sin(t);
+    let k = 0, bd = -2;
+    for (let j = 0; j < N; j++) {
+      const dx = o.sx[j] - CX, dy = o.sy[j] - CY, d = Math.hypot(dx, dy) || 1, c = (dx * tx + dy * ty) / d;
+      if (c > bd) { bd = c; k = j; }
+    }
+    return k;
+  }
+  function labelPath(o, k, text, cw) {
+    // reading direction: the way the orbit runs left to right at k
+    const nx = (k + 1) % N, dir = o.sx[nx] >= o.sx[k] ? 1 : -1;
+    const w = cw * text.length, need = w / 2 + 4;
+    const back = [], fwd = [];
+    let acc = 0, j = k;
+    while (acc < need && back.length < N / 2) { const i = (j - dir + N) % N; acc += Math.hypot(o.sx[i] - o.sx[j], o.sy[i] - o.sy[j]); back.push(i); j = i; }
+    const half = acc; acc = 0; j = k;
+    while (acc < need && fwd.length < N / 2) { const i = (j + dir + N) % N; acc += Math.hypot(o.sx[i] - o.sx[j], o.sy[i] - o.sy[j]); fwd.push(i); j = i; }
+    const idx = [...back.reverse(), k, ...fwd];
+    const pts = idx.map((i) => [o.sx[i], o.sy[i]]), cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    // the side away from the core, so the name sits outside its line
+    const mid = [o.sx[k], o.sy[k]], tn = [o.sx[nx] - o.sx[k], o.sy[nx] - o.sy[k]];
+    let nrm = [-tn[1] * dir, tn[0] * dir]; const nl = Math.hypot(nrm[0], nrm[1]) || 1; nrm = [nrm[0] / nl, nrm[1] / nl];
+    const out = (mid[0] - CX) * nrm[0] + (mid[1] - CY) * nrm[1] >= 0 ? 1 : -1;
+    return { pts, cum, start: half - w / 2, w, out, mid, nrm: [nrm[0] * out, nrm[1] * out] };
+  }
+  const hits = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
   function frame(now, dt) {
-    // camera
+    if (!started) { started = true; if (!reduce) { core = 0; ignite(now + 200); } }
+    // camera: a slow turn, a gentle nod; a focus swings it round; the drag owns it while held
     if (!drag) {
-      if (focus && now < focus.until) { ry += ease(turn(ry, focus.ry), dt, 420); vel = AUTO * awake; }
-      else { focus = null; vel += ease(AUTO * (0.25 + 0.75 * awake) - vel, dt, 1100); ry += vel * dt; }
-      if (!reduce) rx += ease(-0.22 + Math.sin(now / 6500) * 0.12 - rx, dt, 900);
+      if (focus && now > focus.until) focus = null;
+      vel += ease(AUTO * (0.3 + 0.7 * spd) * (focus ? 0.15 : 1) - vel, dt, focus ? 300 : 1100); ry += vel * dt;
+      rx += ease(baseRx + (reduce ? 0 : Math.sin(now / 7000) * 0.05) - rx, dt, 900);
     }
-    if (now > holdUntil) { dimT = 0; zoomT = 1; }
-    if (reduce) { zoom = zoomT; awake = awakeT; dim = dimT; }
-    else { zoom += ease(zoomT - zoom, dt, 650); awake += ease(awakeT - awake, dt, 500); dim += ease(dimT - dim, dt, 400); }
-    if (!reduce && started && awakeT === 1 && now - lastSpawn > 2600) { spawn(); lastSpawn = now; }
+    if (now > holdUntil) dimT = 0;
+    if (reduce) { dim = dimT * 0.5; spd = spdT; core = coreT; }
+    else { dim += ease(dimT - dim, dt, 420); spd += ease(spdT - spd, dt, 900); core += ease(coreT - core, dt, 500); }
+    clock += (dt / 1000) * spd;
+    for (const o of orbits) {
+      if (now >= o.igniteAt) { o.onT = 1; o.flash = o.igniteAt; o.lit = true; o.igniteAt = Infinity; }
+      if (reduce) o.on = o.onT; else o.on += ease(o.onT - o.on, dt, o.onT > o.on ? 260 : 700);
+    }
+    setRot(ry, rx); camOrbits();
 
-    // positions: each node grows out of its parent, then floats a little
-    const wob = reduce ? 0 : 0.012;
-    let nVis = 0;
-    for (const n of nodes) {
-      n.vis = now >= n.t0;
-      if (!n.vis) continue;
-      nVis++;
-      const e = n.parent ? easeBack(clamp((now - n.t0) / GROW, 0, 1)) : 1;
-      const P = n.parent ? n.parent.cur : n;
-      const fx = n.x + Math.sin(now / 1700 + n.ph) * wob, fy = n.y + Math.cos(now / 2100 + n.ph) * wob;
-      n.cur.x = P.x + (fx - P.x) * e; n.cur.y = P.y + (fy - P.y) * e; n.cur.z = P.z + (n.z - P.z) * e;
+    // project every orbit and bead
+    for (const o of orbits) for (let j = 0; j < N; j++) { onOrbit(o, (j / N) * TAU, C); o.sx[j] = C[0]; o.sy[j] = C[1]; o.sz[j] = C[2]; }
+    for (const b of beads) { b.a = angleOf(b); onOrbit(b.o, b.a, C); b.x = C[0]; b.y = C[1]; b.z = C[2]; b.q = depth(C[2]); }
+    const lightAll = 1 - 0.5 * dim;
+
+    // recall arcs: has each reached its page yet?
+    for (let i = rays.length - 1; i >= 0; i--) {
+      const r = rays[i], ra = age(r.t0, now);
+      if (!r.hit && ra >= RAY) { r.hit = true; r.b.read = reduce ? 1 : now; r.b.tag = reduce ? 1 : now; r.b.o.gold = reduce ? 1 : now; }
+      if (!reduce && ra > RAY + LIT) rays.splice(i, 1);
     }
 
-    c2.clearRect(0, 0, W, H);
-    const P = new Map();
-    for (const n of nodes) if (n.vis) P.set(n, proj(n.cur));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
 
     // dust
-    for (const s of stars) {
-      const [x, y, z, k] = proj(s);
-      if (z > 2.4 || x < 0 || x > W || y < 0 || y > H) continue;
-      const a = (0.1 + 0.32 * s.s * (0.6 + 0.4 * Math.sin(now / 900 + s.ph))) * clamp((z + 3) / 4, 0.2, 1) * (0.5 + 0.5 * awake);
-      c2.fillStyle = `rgba(170,225,255,${a.toFixed(3)})`;
-      const d = Math.max(0.6, s.s * 1.3 * k); c2.fillRect(x - d / 2, y - d / 2, d, d);
+    for (const s of dust) {
+      const x = ((((s.u + ry * 0.012 * s.d) % 1) + 1) % 1) * W, y = s.v * H;
+      const tw = reduce ? 0.6 : 0.5 + 0.5 * Math.sin(now / 1300 + s.ph);
+      ctx.fillStyle = css([150, 200, 235], (0.05 + 0.16 * tw) * s.d * (0.4 + 0.6 * core));
+      ctx.beginPath(); ctx.arc(x, y, 0.5 + s.d * 0.6, 0, TAU); ctx.fill();
     }
 
-    // links, coloured by the page they lead to, faded with depth
-    const LIT = 4200, hot = [];
-    let lVis = 0;
-    c2.lineWidth = 1;
-    for (const l of links) {
-      const A = P.get(l.a), B = P.get(l.b);
-      if (!A || !B) continue;
-      lVis++;
-      const lit = now - l.lit < LIT, hov = hover && (l.a === hover.n || l.b === hover.n);
-      if (lit || hov) { hot.push(l); continue; }
-      const alpha = (0.04 + 0.2 * clamp(((A[2] + B[2]) / 2 + 1.4) / 2.8, 0, 1)) * awake * (1 - 0.7 * dim);
-      c2.strokeStyle = hexA(l.b.col, alpha);
-      c2.beginPath(); c2.moveTo(A[0], A[1]); c2.lineTo(B[0], B[1]); c2.stroke();
-      if (!reduce && (l.a.hub || l.b.hub)) {
-        const t = (now / 2400 + l.ph) % 1; c2.fillStyle = `rgba(170,240,255,${(0.75 * awake * (1 - 0.6 * dim)).toFixed(2)})`;
-        c2.fillRect(A[0] + (B[0] - A[0]) * t - 1, A[1] + (B[1] - A[1]) * t - 1, 2, 2);
+    // the wave that wakes the orbits
+    const sa = now - shell;
+    if (!reduce && sa >= 0 && sa < WAVE + 500) {
+      const t = sa / WAVE, R = t * 1.06 * S, a = (1 - smooth(0.6, 1.2, t)) * 0.5;
+      ctx.globalCompositeOperation = "lighter";
+      for (const [wd, al] of [[10, 0.08], [3, 0.25], [1.2, 0.7]]) {
+        ctx.strokeStyle = css([120, 230, 255], a * al); ctx.lineWidth = wd;
+        ctx.beginPath(); ctx.ellipse(CX, CY, R, R, 0, 0, TAU); ctx.stroke();
       }
-    }
-    if (hot.length) {
-      c2.globalCompositeOperation = "lighter";
-      for (const l of hot) {
-        const A = P.get(l.a), B = P.get(l.b);
-        const q = now - l.lit < LIT ? 1 - (now - l.lit) / LIT : 0.6;
-        c2.strokeStyle = `rgba(120,235,255,${(0.25 * q).toFixed(3)})`; c2.lineWidth = 5;
-        c2.beginPath(); c2.moveTo(A[0], A[1]); c2.lineTo(B[0], B[1]); c2.stroke();
-        c2.strokeStyle = `rgba(220,250,255,${(0.9 * q).toFixed(3)})`; c2.lineWidth = 1.4;
-        c2.beginPath(); c2.moveTo(A[0], A[1]); c2.lineTo(B[0], B[1]); c2.stroke();
-      }
-      c2.lineWidth = 1; c2.globalCompositeOperation = "source-over";
+      ctx.globalCompositeOperation = "source-over";
     }
 
-    // nodes, back to front
-    const order = nodes.filter((n) => n.vis).sort((a, b) => P.get(a)[2] - P.get(b)[2]);
-    let best = 14; hover = null;
-    const near = hover0 ? new Set(hover0.n.adj.map((l) => (l.a === hover0.n ? l.b : l.a))) : null;
-    for (const n of order) {
-      const [x, y, z, k] = P.get(n);
-      const fresh = clamp(1 - (now - n.t0) / 1700, 0, 1);
-      const boom = n.boom ? clamp(1 - (now - n.boom) / 1800, 0, 1) : 0;
-      const isHot = n.hot && now - n.hot < LIT + 800;
-      const r = (n.r + Math.min(3, n.deg * 0.15)) * k * (1 + Math.max(fresh * 0.8, boom * (n.hub ? 0.7 : 1.8)));
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !(r > 0)) continue;
-      const lift = isHot || boom || n === hover0?.n || near?.has(n) ? 1 : 0;
-      const a = (0.3 + 0.7 * clamp((z + 1.4) / 2.8, 0, 1)) * (lift ? 1 : awake * (1 - 0.72 * dim));
-      if (n.hub || fresh > 0.05 || boom || isHot) {
-        const s = r * (n.hub ? 6 : 9) * (1 + boom * (n.hub ? 0.3 : 1));
-        c2.globalCompositeOperation = "lighter"; c2.globalAlpha = clamp(a * (n.hub ? 0.55 : 0.4) + boom * 0.6 + (isHot ? 0.35 : 0), 0, 1);
-        c2.drawImage(sprite(n.col), x - s / 2, y - s / 2, s, s);
-        c2.globalCompositeOperation = "source-over";
-      }
-      c2.globalAlpha = a; c2.fillStyle = n.col; c2.beginPath(); c2.arc(x, y, Math.max(0.8, r), 0, TAU); c2.fill();
-      if (fresh > 0.05 || boom) { c2.globalAlpha = Math.max(fresh, boom) * 0.9; c2.fillStyle = "#ffffff"; c2.beginPath(); c2.arc(x, y, Math.max(0.6, r * 0.55), 0, TAU); c2.fill(); }
-      c2.globalAlpha = 1;
-      if (n.ring && now >= n.ring && now - n.ring < 2600) {
-        const q = (now - n.ring) / 2600;
-        c2.lineWidth = 1.5;
-        for (const off of [0, 0.22]) {
-          const qq = q - off; if (qq < 0) continue;
-          c2.strokeStyle = hexA(n.col, (1 - qq) * 0.9); c2.beginPath(); c2.arc(x, y, r + 5 + (reduce ? 4 : qq * (n === hub ? 60 : 30)), 0, TAU); c2.stroke();
+    // orbits: back halves, then back beads, then the core, then front halves and front beads
+    const orbitPass = (front) => {
+      ctx.lineCap = "round";
+      for (const o of orbits) {
+        if (o.on < 0.01) continue;
+        const fa = age(o.flash, now), fl = fa < 1500 ? Math.exp(-fa / 420) : 0;
+        const ga = age(o.gold, now), gl = ga < LIT ? 1 - smooth(LIT * 0.55, LIT, ga) : 0;
+        const col = gl ? mix(o.rgb, GOLD, gl * 0.45) : o.rgb;
+        const focusLit = Math.max(fl, gl * 0.6);
+        const L = o.on * (lightAll + (1 - lightAll) * focusLit);
+        for (let j = 0; j < N; j += 3) {
+          const j2 = Math.min(N, j + 3), m = (j + 1) % N, z = o.sz[m];
+          if ((z >= 0) !== front) continue;
+          const q = depth(z), a = (0.1 + 0.42 * q + fl * 0.55 + gl * 0.25) * L * occ(o.sx[m], o.sy[m], z);
+          if (a < 0.008) continue;
+          ctx.beginPath(); ctx.moveTo(o.sx[j], o.sy[j]);
+          for (let i = j + 1; i <= j2; i++) ctx.lineTo(o.sx[i % N], o.sy[i % N]);
+          if (front || fl > 0.05) {
+            ctx.globalCompositeOperation = "lighter";
+            ctx.strokeStyle = css(col, a * (0.16 + fl * 0.3)); ctx.lineWidth = (3.2 + fl * 4) * scale; ctx.stroke();
+            ctx.globalCompositeOperation = "source-over";
+          }
+          ctx.strokeStyle = css(col, a); ctx.lineWidth = (0.8 + 0.6 * q + fl * 1.1) * scale; ctx.stroke();
         }
-        c2.lineWidth = 1;
       }
-      if (mx >= 0) { const dd = Math.hypot(mx - x, my - y); if (dd < best) { best = dd; hover = { n, x, y }; } }
-      if (n.hub && k > 0.85 && !n.tagOn) {
-        c2.font = FONT; c2.fillStyle = `rgba(234,238,246,${(a * 0.85).toFixed(2)})`; c2.fillText(n.label, x + r + 6, y + 4);
+    };
+
+    const order = beads.slice().sort((a, b) => a.z - b.z);
+    let hover = null, best = 15 * 15;
+    const beadPass = (front) => {
+      for (const b of order) {
+        if ((b.z >= 0) !== front) continue;
+        const o = b.o;
+        if (o.on < 0.01) continue;
+        const ba = b.born ? age(b.born, now) : 1e9, isNew = ba < BORN;
+        const rdA = b.read ? age(b.read, now) : 1e9, isRead = rdA < LIT;
+        const vis = Math.max(o.on, isNew || isRead ? 1 : 0);
+        const L = isNew || isRead ? 1 : lightAll;
+        const pop = isNew ? easeBack(clamp(ba / 650, 0, 1)) : 1;
+        const rad = (1.5 + 2.5 * b.q) * scale * pop * (isRead ? 1.35 : 1) * (isNew ? 1.25 : 1);
+        const al = (0.3 + 0.7 * b.q) * vis * L * occ(b.x, b.y, b.z);
+        if (al < 0.01) continue;
+        const col = isRead ? GOLD : o.rgb, spr = isRead ? GOLDS : o.spr;
+        // a short tail of light behind it, along the orbit
+        {
+          const tl = 0.42 / Math.max(0.5, o.r), steps = 7;
+          ctx.beginPath();
+          for (let s = 0; s <= steps; s++) { onOrbit(o, b.a - (tl * s) / steps, C); if (s) ctx.lineTo(C[0], C[1]); else ctx.moveTo(C[0], C[1]); }
+          const g = ctx.createLinearGradient(b.x, b.y, C[0], C[1]);
+          g.addColorStop(0, css(col, al * 0.75)); g.addColorStop(1, css(col, 0));
+          ctx.strokeStyle = g; ctx.lineWidth = rad * 0.9; ctx.lineCap = "round"; ctx.stroke();
+        }
+        ctx.globalCompositeOperation = "lighter";
+        const gs = rad * (isRead || isNew ? 11 : 7.5);
+        ctx.globalAlpha = clamp(al * (isRead || isNew ? 0.95 : 0.6), 0, 1);
+        ctx.drawImage(spr, b.x - gs / 2, b.y - gs / 2, gs, gs);
+        if (isNew && ba < 700) { const fs = rad * 26 * (1 - ba / 700) + rad * 6; ctx.globalAlpha = 1 - ba / 700; ctx.drawImage(WHITE, b.x - fs / 2, b.y - fs / 2, fs, fs); }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = css(mix(col, [255, 255, 255], 0.35 + 0.4 * b.q), al);
+        ctx.beginPath(); ctx.arc(b.x, b.y, rad, 0, TAU); ctx.fill();
+        // a new page: rings spread from it, and two pulses run off along its orbit
+        if (isNew && !reduce) {
+          for (const off of [0, 260]) {
+            const t = (ba - off) / 1100; if (t < 0 || t > 1) continue;
+            ctx.strokeStyle = css(mix(col, [255, 255, 255], 0.3), (1 - t) * 0.8); ctx.lineWidth = 1.4 * scale;
+            ctx.beginPath(); ctx.arc(b.x, b.y, rad + 4 + easeOut(t) * 34 * scale, 0, TAU); ctx.stroke();
+          }
+          const t = ba / 1500;
+          if (t < 1) {
+            ctx.globalCompositeOperation = "lighter";
+            for (const sg of [1, -1]) {
+              onOrbit(o, b.a + sg * easeOut(t) * 2.2, C);
+              const ps = (14 + 10 * depth(C[2])) * scale; ctx.globalAlpha = (1 - t) * 0.9 * occ(C[0], C[1], C[2]);
+              ctx.drawImage(o.spr, C[0] - ps / 2, C[1] - ps / 2, ps, ps);
+            }
+            ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+          }
+        }
+        if (isRead) {
+          const fade = 1 - smooth(LIT * 0.6, LIT, rdA);
+          ctx.strokeStyle = css(GOLD, 0.75 * fade); ctx.lineWidth = 1.2 * scale;
+          ctx.beginPath(); ctx.arc(b.x, b.y, rad + 5 * scale, 0, TAU); ctx.stroke();
+          if (rdA < 900 && !reduce) { const t = rdA / 900; ctx.strokeStyle = css(GOLD, (1 - t) * 0.8); ctx.beginPath(); ctx.arc(b.x, b.y, rad + 5 + easeOut(t) * 26 * scale, 0, TAU); ctx.stroke(); }
+        }
+        if (mx >= 0) { const d = (mx - b.x) ** 2 + (my - b.y) ** 2; if (d < best && al > 0.15) { best = d; hover = b; } }
       }
-      n.sx = x; n.sy = y; n.sr = r;
-    }
+    };
 
-    // comets of recall
-    for (let i = trails.length - 1; i >= 0; i--) {
-      const tr = trails[i], segs = tr.path.length - 1, el = Math.max(0, now - tr.t0);   // rAF time can trail performance.now()
-      const idx = SEG && Number.isFinite(el) ? Math.min(segs, Math.floor(el / SEG)) : segs;
-      for (let s = 0; s < idx; s++) { const l = edge(tr.path[s], tr.path[s + 1]); if (l) l.lit = now; }
-      const end = tr.path[segs];
-      if (idx >= segs) {
-        if (!tr.done) { tr.done = true; end.ring = now; end.boom = now; end.hot = now; end.tag = now; tr.path.forEach((p) => { p.hot = now; }); }
-        if (el > segs * SEG + 300) trails.splice(i, 1);
-        continue;
+    const drawCore = () => {
+      const br = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(now / 900);
+      const fa = age(coreFlare, now), fl = fa < 1600 ? Math.exp(-fa / 380) : 0;
+      const ha = age(coreHot, now), hot = ha < LIT ? 1 - smooth(LIT * 0.6, LIT, ha) : 0;
+      const k = core * (1 + fl * 0.8);
+      ctx.globalCompositeOperation = "lighter";
+      const hs = rc * (6.2 + 0.5 * br + fl * 4);
+      ctx.globalAlpha = clamp(0.75 * k, 0, 1); ctx.drawImage(HALO, CX - hs / 2, CY - hs / 2, hs, hs);
+      if (hot) { ctx.globalAlpha = hot * 0.9; ctx.drawImage(HALO_HOT, CX - hs / 2, CY - hs / 2, hs, hs); }
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      // a thin ring that breathes against the core
+      ctx.strokeStyle = css(hot ? GOLD : [120, 230, 255], (0.28 + 0.12 * (1 - br)) * core);
+      ctx.lineWidth = 1 * scale;
+      ctx.beginPath(); ctx.arc(CX, CY, rc * (1.05 + 0.1 * (1 - br)), 0, TAU); ctx.stroke();
+      ctx.fillStyle = css(hot ? [255, 240, 200] : [235, 252, 255], 0.95 * Math.min(1, core + 0.25));
+      ctx.beginPath(); ctx.arc(CX, CY, rc * (0.34 + 0.04 * br), 0, TAU); ctx.fill();
+      ctx.font = `500 ${W < 520 ? 10.5 : 11}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(6,7,12,0.8)"; ctx.lineJoin = "round";
+      const ly = CY + rc * 1.35 + 3;
+      ctx.strokeText("index.md", CX, ly);
+      ctx.fillStyle = css(hot ? GOLD : [234, 238, 246], (0.5 + 0.35 * core) * (hot ? 1 : 1));
+      ctx.fillText("index.md", CX, ly);
+    };
+
+    orbitPass(false);
+    beadPass(false);
+    drawCore();
+    orbitPass(true);
+    beadPass(true);
+
+    // recall: gold arcs from the core to the pages being read
+    ctx.lineCap = "round";
+    for (const r of rays) {
+      const ra = age(r.t0, now), p = easeOut(clamp(ra / RAY, 0, 1));
+      const fade = ra < RAY + LIT * 0.5 ? 1 : 1 - smooth(RAY + LIT * 0.5, RAY + LIT, ra);
+      const bx = r.b.x, by = r.b.y, dx = bx - CX, dy = by - CY, len = Math.hypot(dx, dy) || 1;
+      const qx = CX + dx / 2 - (dy / len) * len * 0.22, qy = CY + dy / 2 + (dx / len) * len * 0.22;
+      const at = (t) => [(1 - t) * (1 - t) * CX + 2 * (1 - t) * t * qx + t * t * bx, (1 - t) * (1 - t) * CY + 2 * (1 - t) * t * qy + t * t * by];
+      ctx.beginPath();
+      const st = 28;
+      for (let i = 0; i <= st; i++) { const [x, y] = at((i / st) * p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = css(GOLD, 0.2 * fade); ctx.lineWidth = 7 * scale; ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = css(mix(GOLD, [255, 255, 255], 0.2), (r.hit ? 0.75 : 0.95) * fade); ctx.lineWidth = 1.6 * scale; ctx.stroke();
+      if (!r.hit) {
+        const [hx, hy] = at(p), hs = 30 * scale;
+        ctx.globalCompositeOperation = "lighter"; ctx.drawImage(GOLDS, hx - hs / 2, hy - hs / 2, hs, hs);
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(hx, hy, 2.4 * scale, 0, TAU); ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
       }
-      const A = tr.path[idx], B = tr.path[idx + 1];
-      if (!A || !B || !A.vis || !B.vis) continue;
-      const u = (el - idx * SEG) / SEG, x = A.sx + (B.sx - A.sx) * u, y = A.sy + (B.sy - A.sy) * u;
-      c2.globalCompositeOperation = "lighter";
-      c2.drawImage(sprite("#28e1ff"), x - 22, y - 22, 44, 44);
-      c2.fillStyle = "#ffffff"; c2.beginPath(); c2.arc(x, y, 2.4, 0, TAU); c2.fill();
-      c2.globalCompositeOperation = "source-over";
     }
 
-    // name tags for the pages the chat just touched
-    c2.font = FONT;
-    for (const n of order) {
-      n.tagOn = false;
-      if (!n.tag || now - n.tag > 3800 || !(n.sr > 0)) continue;
-      const q = (now - n.tag) / 3800, a = q < 0.08 ? q / 0.08 : q > 0.75 ? (1 - q) / 0.25 : 1;
-      const tw = c2.measureText(n.label).width, px = clamp(n.sx + 14, 4, W - tw - 16), py = n.sy - 16 - (1 - a) * 6;
-      c2.globalAlpha = a;
-      c2.strokeStyle = hexA(n.col, 0.7); c2.beginPath(); c2.moveTo(n.sx, n.sy); c2.lineTo(px, py + 4); c2.stroke();
-      c2.fillStyle = "rgba(6,7,12,0.82)"; c2.fillRect(px - 2, py - 9, tw + 14, 18);
-      c2.strokeStyle = hexA(n.col, 0.55); c2.strokeRect(px - 2 + 0.5, py - 9 + 0.5, tw + 13, 17);
-      c2.fillStyle = "#eaf6ff"; c2.fillText(n.label, px + 5, py + 4);
-      c2.globalAlpha = 1; n.tagOn = true;
+    // tags first: the pages the chat just touched (three at most), on a dark pill by their bead
+    const coreBox = [CX - rc * 2.4, CY - rc * 2, CX + rc * 2.4, CY + rc * 3.2];
+    const placed = [...blocks, coreBox];
+    const tagged = beads.filter((b) => b.tag && age(b.tag, now) < 4400 && b.o.on > 0.2).sort((a, b) => b.tag - a.tag).slice(0, 3);
+    const tagFont = `500 ${W < 520 ? 11 : 11.5}px ${MONO}`;
+    ctx.font = tagFont;
+    const tags = [];
+    for (const b of tagged) {
+      const ta = age(b.tag, now), isNew = b.born && age(b.born, now) < 4400 && !b.read;
+      const s = `${isNew ? "+ " : ""}${b.label.replace(/^.*\//, "")}`;
+      const tw = ctx.measureText(s).width + 16, th = 22;
+      let at = null;
+      for (const [ox, oy] of [[14, -th - 8], [-14 - tw, -th - 8], [14, 10], [-14 - tw, 10], [18, -th / 2], [-18 - tw, -th / 2], [-tw / 2, -th - 16], [-tw / 2, 16]]) {
+        const x = clamp(b.x + ox, 6, W - tw - 6), y = clamp(b.y + oy, 6, H - th - 6), box = [x - 3, y - 3, x + tw + 3, y + th + 3];
+        if (!placed.some((p) => hits(p, box))) { at = { x, y, box }; break; }
+        if (!at) at = { x, y, box };
+      }
+      placed.push(at.box);
+      tags.push({ b, s, tw, th, x: at.x, y: at.y, col: isNew ? b.o.rgb : GOLD, ink: isNew ? [255, 255, 255] : GOLD, fade: clamp(ta / 220, 0, 1) * (1 - smooth(3600, 4400, ta)) });
     }
 
-    // inbox documents flying in
-    for (let i = flying.length - 1; i >= 0; i--) {
-      const f = flying[i]; f.t += dt / 1400; const e = 1 - Math.pow(1 - Math.min(1, f.t), 3);
-      const tg = f.target.cur;
-      const p = { x: f.x + (tg.x - f.x) * e, y: f.y + (tg.y - f.y) * e, z: f.z + (tg.z - f.z) * e };
-      const [x, y] = proj(p), [x0, y0] = proj({ x: f.x, y: f.y, z: f.z });
-      const gr = c2.createLinearGradient(x0, y0, x, y); gr.addColorStop(0, "rgba(255,214,120,0)"); gr.addColorStop(1, "rgba(255,214,120,0.45)");
-      c2.strokeStyle = gr; c2.beginPath(); c2.moveTo(x0, y0); c2.lineTo(x, y); c2.stroke();
-      c2.globalCompositeOperation = "lighter"; c2.drawImage(sprite("#ffd678"), x - 12, y - 12, 24, 24); c2.globalCompositeOperation = "source-over";
-      c2.fillStyle = "#ffd678"; c2.fillRect(x - 3, y - 4, 6, 8);
-      if (f.t >= 1) { arrive(f, now); flying.splice(i, 1); }
+    // folder names written along their orbits, clear of the HUD, the core, the tags and each other
+    ctx.font = labelFont(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    const cw = ctx.measureText("0").width + 0.9;
+    const CAND = [0, 12, -12, 24, -24, 38, -38, 54, -54, 72, -72, 96, -96, 125, -125, 155, -155, 180];
+    // each letter's place and angle along the path; null where the orbit bends too hard to read
+    const glyphs = (lp, n) => {
+      const { pts, cum, start, nrm } = lp, out = [];
+      let seg = 0, a0 = null;
+      for (let c = 0; c < n; c++) {
+        const s = start + (c + 0.5) * cw;
+        while (seg < cum.length - 2 && cum[seg + 1] < s) seg++;
+        const s0 = cum[seg], s1_ = cum[seg + 1], t = s1_ > s0 ? clamp((s - s0) / (s1_ - s0), 0, 1) : 0;
+        const A = pts[seg], B = pts[seg + 1];
+        const ang = Math.atan2(B[1] - A[1], B[0] - A[0]);
+        if (Math.cos(ang) < 0.55) return null; // steeper than ~57 degrees, or running backwards
+        if (a0 === null) a0 = ang; else if (Math.abs(ang - a0) > 0.6) return null;
+        out.push([A[0] + (B[0] - A[0]) * t + nrm[0] * 8, A[1] + (B[1] - A[1]) * t + nrm[1] * 8, ang]);
+      }
+      return out;
+    };
+    for (const o of orbits) {
+      if (o.on < 0.05) continue;
+      const text = o.name + "/";
+      const tryK = (ci) => {
+        const k = placeLabel(o, o.lab + CAND[ci]), lp = labelPath(o, k, text, cw);
+        if (Math.abs(lp.nrm[0]) > 0.62) return null;
+        const g = glyphs(lp, text.length); if (!g) return null;
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (const [x, y] of g) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+        const box = [x0 - cw - 6, y0 - 9, x1 + cw + 6, y1 + 9];
+        if (box[0] < 4 || box[2] > W - 4 || box[1] < 4 || box[3] > H - 4) return null;
+        if (placed.some((p) => hits(p, box))) return null;
+        return { g, box, k, mid: lp.mid };
+      };
+      let L = tryK(o.labK);
+      if (!L) for (let ci = 0; ci < CAND.length && !L; ci++) { L = tryK(ci); if (L) o.labK = ci; }
+      if (!L) continue;
+      placed.push(L.box);
+      const z = o.sz[L.k], a = (0.55 + 0.4 * depth(z)) * o.on * (0.55 + 0.45 * lightAll) * occ(L.mid[0], L.mid[1], z);
+      L.g.forEach(([x, y, ang], c) => {
+        ctx.setTransform(dpr * Math.cos(ang), dpr * Math.sin(ang), -dpr * Math.sin(ang), dpr * Math.cos(ang), x * dpr, y * dpr);
+        ctx.lineWidth = 4; ctx.strokeStyle = css([6, 7, 12], 0.9 * Math.min(1, a * 1.6)); ctx.strokeText(text[c], 0, 0);
+        ctx.fillStyle = css(o.text, a); ctx.fillText(text[c], 0, 0);
+      });
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    if (hover) { tip.textContent = hover.n.label; tip.style.left = hover.x + "px"; tip.style.top = hover.y + "px"; tip.style.opacity = 1; } else tip.style.opacity = 0;
-    hover0 = hover;
-    pagesEl.textContent = nVis; linksEl.textContent = lVis;
+    ctx.font = tagFont; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    for (const { b, s, tw, th, x, y, col, ink, fade } of tags) {
+      // a hair from the bead to its tag
+      const ax = clamp(b.x, x, x + tw), ay = clamp(b.y, y, y + th);
+      ctx.strokeStyle = css(col, 0.5 * fade); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(ax, ay); ctx.stroke();
+      ctx.shadowColor = css(col, 0.55 * fade); ctx.shadowBlur = 14;
+      ctx.fillStyle = css([6, 7, 12], 0.92 * fade);
+      ctx.beginPath(); ctx.roundRect(x, y, tw, th, 5); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = css(col, 0.85 * fade); ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = css(ink, fade);
+      ctx.fillText(s, x + 8, y + th / 2 + 0.5);
+    }
+
+    if (hover) { tip.textContent = "wiki/" + hover.label; tip.style.left = hover.x + "px"; tip.style.top = hover.y + "px"; tip.style.opacity = 1; } else tip.style.opacity = 0;
+    const lit = orbits.filter((o) => o.lit);
+    const nP = lit.reduce((n, o) => n + o.beads.length, 0);
+    if (nP !== nShown) { pagesEl.textContent = nP; nShown = nP; }
+    if (lit.length !== dShown) { dirsEl.textContent = lit.length; dShown = lit.length; }
   }
 
-  // run only while on screen and the tab is visible; under reduced motion, draw only when something changed
-  let visible = false, raf = 0, last = 0, lastSpawn = 0, hover0 = null;
+  // every frame while on screen and the tab is visible; under reduced motion, one still frame per change
+  let visible = false, raf = 0;
   const loop = (now) => {
     raf = 0;
-    if (!visible || document.hidden || !W) return;
-    const dt = Math.min(48, now - (last || now)); last = now;
-    if (!started) birth(now);
-    frame(now, dt);
-    if (reduce && !dirty && !drag && now > busyUntil) return;
-    dirty = false;
-    raf = requestAnimationFrame(loop);
+    if (!visible || document.hidden || !W) { last = 0; return; }
+    const dt = last ? Math.min(50, now - last) : 16;
+    last = now;
+    frame(now, reduce ? 0 : dt);
+    if (!reduce) raf = requestAnimationFrame(loop);
   };
-  function kick() { if (!raf && visible && !document.hidden) { last = 0; raf = requestAnimationFrame(loop); } }
-  new IntersectionObserver((es) => { visible = es[0].isIntersecting; kick(); }, { threshold: 0.05 }).observe(cv);
-  document.addEventListener("visibilitychange", kick);
-  size(); new ResizeObserver(size).observe(cv);
+  function kick() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(loop); }
+  new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (!visible) last = 0; kick(); }, { threshold: 0.02 }).observe(cv);
+  document.addEventListener("visibilitychange", () => { last = 0; kick(); });
+  fit();
+  new ResizeObserver(fit).observe(cv);
+  if (document.fonts) document.fonts.ready.then(fit);
   return api;
 }
 
@@ -403,6 +646,7 @@ const SCRIPT = [
 
 export function mountMemoryChat(chatRoot, brain, brainRoot) {
   const box = chatRoot.querySelector(".bh-msgs"), typing = chatRoot.querySelector(".bh-typing"), sessionEl = chatRoot.querySelector(".bh-session");
+  const input = chatRoot.querySelector(".bh-input"); // one line, fixed height: long prompts scroll sideways
   const section = brainRoot.closest("section");
   const levels = section ? [...section.querySelectorAll(".levels li")] : [];
   // 0 wiki · 1 diario · 2 lecciones · 3 tu memoria (README, «La memoria»)
@@ -469,8 +713,8 @@ export function mountMemoryChat(chatRoot, brain, brainRoot) {
       await wait(900);
       return;
     }
-    if (!reduce) { for (const ch of s.you) { typing.textContent += ch; await pause(26); } await pause(350); }
-    typing.textContent = "";
+    if (!reduce) { for (const ch of s.you) { typing.textContent += ch; input.scrollLeft = input.scrollWidth; await pause(26); } await pause(350); }
+    typing.textContent = ""; input.scrollLeft = 0;
     await say(bubble("you"), s.you, 0);
     await wait(650);
     const a = bubble("ai");
@@ -509,7 +753,7 @@ export function mountMemoryChat(chatRoot, brain, brainRoot) {
       for (const s of SCRIPT) { await onScreen(); await step(s); await pause(1500); }
       await pause(4200);
       box.classList.add("out"); await pause(500);
-      box.innerHTML = ""; box.classList.remove("out");
+      box.innerHTML = ""; box.classList.remove("out"); brain.reset();
     }
   })();
 }

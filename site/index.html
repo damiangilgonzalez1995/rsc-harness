@@ -55,20 +55,39 @@
     <section class="block method reveal" id="metodo" aria-labelledby="s1">
       <p class="label">01 — El método</p>
       <h2 id="s1">Una metodología de desarrollo probada para proyectos grandes.</h2>
-      <p class="body">Para el trabajo grande, el de varias sesiones y muchas piezas. <b>Spec primero, test primero</b> y un documento en cada paso: el agente encadena los pasos solo.</p>
-      <div class="chain-wrap">
-        <div class="job" aria-hidden="true"><span style="--i:0">idea</span><span style="--i:1">spec</span><span style="--i:2">tickets</span><span style="--i:3">en paralelo</span><span style="--i:4">revisión</span><span style="--i:5">PR ✓</span></div>
-        <span class="runner" aria-hidden="true"></span>
-        <ol class="chain">
-          <li style="--i:0"><code>grill-with-docs</code><span>Te pregunta lo que falta.</span><small>o wayfinder</small><em class="out">glosario · ADR</em></li>
-          <li style="--i:1"><code>to-spec</code><span>Lo que se quiere, por escrito.</span><em class="out">spec</em></li>
-          <li style="--i:2"><code>to-tickets</code><span>La spec, troceada en tickets.</span><em class="out">tickets</em></li>
-          <li style="--i:3"><code>implement-spec</code><span>Subagentes en paralelo, cada uno con su test primero.</span><span class="fan" aria-hidden="true"><i></i><i></i><i></i></span><em class="out">rama de integración</em></li>
-          <li style="--i:4"><code>code-review</code><span>Contra los estándares del repo y la spec.</span><em class="out">revisión</em></li>
-          <li style="--i:5"><code>pr</code><span>Resumen, evidencia y peligro de fusión.</span><em class="out ok">PR ✓</em></li>
-        </ol>
+      <p class="body"><b>Spec primero, test primero.</b> El agente encadena los pasos solo.</p>
+      <!-- Fixed-height stage. method.js draws the pipe between the nodes and moves the tokens:
+           idea → questions → spec → tickets → parallel agents → review → PR, in a loop. -->
+      <div class="m-stage glass" id="method" role="img" aria-label="La cadena del trabajo grande: los hooks la activan; grill-with-docs pregunta, to-spec escribe la spec, to-tickets la parte en tickets, implement-spec los resuelve con varios agentes a la vez, code-review revisa y pr abre la PR">
+        <div class="mf" aria-hidden="true">
+          <svg class="mf-pipe"></svg>
+          <div class="mf-hook"><span class="mf-node mf-zap"></span><b>hooks</b><em>la activan solos</em></div>
+          <ol class="mf-line">
+            <li data-i="0"><span class="mf-node" data-ic="ask"></span><code>grill-with-docs</code><em>preguntas</em></li>
+            <li data-i="1"><span class="mf-node" data-ic="doc"></span><code>to-spec</code><em>la spec</em></li>
+            <li data-i="2"><span class="mf-node" data-ic="ticket"></span><code>to-tickets</code><em>tickets</em></li>
+            <li data-i="3" class="mf-par"><span class="mf-node mf-bots"><i class="mf-slot"></i><i class="mf-slot"></i><i class="mf-slot"></i></span><code>implement-spec</code><em>en paralelo</em></li>
+            <li data-i="4"><span class="mf-node" data-ic="search"></span><code>code-review</code><em>revisión</em></li>
+            <li data-i="5"><span class="mf-node" data-ic="pr"></span><code>pr</code><em>PR lista</em></li>
+          </ol>
+          <div class="mf-toks"></div>
+        </div>
       </div>
-      <p class="fine">La cadena depende del tamaño. ¿Una tarea pequeña? <code>grill-with-docs</code> → <code>implement</code>. ¿Una errata? La hace sin más.</p>
+      <!-- The two ideas the chain is built on (README §3): spec first, test first. Pure CSS loops, fixed height. -->
+      <div class="m-duo">
+        <div class="m-idea glass">
+          <div class="mi-viz mi-sdd" aria-hidden="true"><span class="mi-doc"><i></i><i></i><i></i><i></i></span><span class="mi-arrow">→</span><span class="mi-code">&lt;/&gt;</span></div>
+          <p><b>Spec primero</b> <code>SDD</code></p>
+          <em>Lo que se quiere queda escrito antes de tocar código.</em>
+          <small><code>grill-with-docs</code> → <code>to-tickets</code></small>
+        </div>
+        <div class="m-idea glass">
+          <div class="mi-viz mi-tdd" aria-hidden="true"><span class="mi-t mi-red">✗ test</span><span class="mi-arrow">→</span><span class="mi-c">código</span><span class="mi-arrow">→</span><span class="mi-t mi-green">✓ test</span></div>
+          <p><b>Test primero</b> <code>TDD</code></p>
+          <em>El test que falla va antes que el código que lo arregla.</em>
+          <small>en cada agente de <code>implement-spec</code></small>
+        </div>
+      </div>
     </section>
 
     <!-- 02 memoria -->
@@ -83,10 +102,9 @@
           <div class="bh-input"><span class="t-acc">›</span> <span class="bh-typing"></span><span class="caret"></span></div>
         </div>
         <div class="brain-wrap glass" id="brain">
-          <canvas aria-label="Grafo 3D de las páginas enlazadas de la wiki del proyecto, que crece con la conversación y con los documentos que llegan"></canvas>
-          <div class="brain-hud"><span>docs/wiki/</span><span><b class="b-pages">0</b> páginas</span><span><b class="b-links">0</b> enlaces</span></div>
+          <canvas class="brain-cv" role="img" aria-label="La wiki del proyecto como un sistema de órbitas: index.md es el núcleo; cada carpeta es una órbita y sus páginas, cuentas de luz que la recorren. Crece con lo que guardas en el chat y se ilumina con lo que el agente lee"></canvas>
+          <div class="brain-hud"><span>docs/wiki/</span><span><b class="b-pages">0</b> páginas</span><span><b class="b-dirs">0</b> carpetas</span></div>
           <div class="brain-drag">arrastra para girar</div>
-          <div class="brain-legend"></div>
           <div class="brain-feed"></div>
           <div class="brain-tip"></div>
         </div>
@@ -107,6 +125,7 @@
       <div class="skills-grid" id="skills-term">
         <div class="skill-tabs" role="tablist" aria-label="Skills">
           <button type="button" role="tab" data-tab="no-me-rayes"><code>no-me-rayes</code><span>Respuestas cortas, no muros de texto.</span></button>
+          <button type="button" role="tab" data-tab="wayfinder"><code>wayfinder</code><span>Trabajo enorme: un mapa de decisiones.</span></button>
           <button type="button" role="tab" data-tab="pr"><code>pr</code><span>La PR que se entiende sin leer el diff.</span></button>
           <button type="button" role="tab" data-tab="sweep"><code>sweep</code><span>Barre el contexto que ya no es verdad.</span></button>
           <button type="button" role="tab" data-tab="overview"><code>overview</code><span>Qué está revisado y qué está mal.</span></button>
@@ -231,7 +250,7 @@
 
   <footer>
     <span><span class="dot"></span>harness</span>
-    <span class="credit">Fondo: plancton de <a href="https://github.com/DesignerStephen1/ascii-animals">ascii-animals</a>, de drewdi y Stephen Zhang (<a href="assets/ascii-animals-LICENSE.txt">MIT</a>). Grafo de memoria adaptado de <a href="https://github.com/ericrisco/rsc-harness">rsc-harness</a> (MIT).</span>
+    <span class="credit">Fondo: plancton de <a href="https://github.com/DesignerStephen1/ascii-animals">ascii-animals</a>, de drewdi y Stephen Zhang (<a href="assets/ascii-animals-LICENSE.txt">MIT</a>).</span>
   </footer>
 
   <script type="module" src="assets/landing.js"></script>
