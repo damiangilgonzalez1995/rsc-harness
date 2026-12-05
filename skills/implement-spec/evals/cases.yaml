@@ -31,3 +31,10 @@ capability:
     must_include:
       - "rama de integración"
       - "frontera"
+  - scenario: "Un subagente implementador entrega su informe y el orquestador decide si fusiona."
+    must_include:
+      - "DONE_WITH_CONCERNS"
+      - "NEEDS_CONTEXT"
+  - scenario: "Un subagente vuelve BLOCKED y hay que decidir si relanzarlo."
+    must_include:
+      - "Nunca relances un subagente sin cambiar algo"
