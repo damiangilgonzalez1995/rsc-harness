@@ -70,24 +70,13 @@ serif again, and answering every premium-consumer brief with the beige/brass/oxb
 
 ## The fix that became the look
 
-The published remedy for purple gradients and glass was "warm it up, make it editorial". Models
-took the remedy wholesale, and it is now the most recognisable generated look of all:
+The remedy for purple gradients and glass ("warm it up, make it editorial") is now the most
+recognisable generated look: a **cream ground with one earthy accent** (olive, sage, terracotta,
+rust), a **serif display as the shortcut to "premium"**, and **broadsheet cosplay** (hairlines,
+zero radius, dense columns). Together they are the tell; use them only when the brand study asks.
 
-- **A cream or paper ground with one earthy accent** (olive, sage, forest green, terracotta,
-  rust). Together they are the tell; neither colour is banned alone.
-- **A serif display as the shortcut to "premium"**, often oversized or in italic.
-- **Broadsheet cosplay:** hairline rules everywhere, zero radius, dense columns, with no
-  newspaper behind it.
-
-Warmth can come from a low-chroma stone, a deep ink, a real photograph or a full warm field. Use
-cream + green + serif only when the brand study asks for it, and say so in the output.
-
-## Why removal is not enough
-
-A page with every tell removed and nothing in their place is an empty page with good manners —
-and that is a tell too: anyone could guess it from the category plus the list of things to avoid.
-The tells were filling a gap where an idea should have been. Fill that gap first (the inventory,
-the concept, the signature element in `../SKILL.md`), and only then run the checks.
+Removing every tell leaves an empty page with good manners, guessable from the category. Fill
+the gap with an idea first (inventory, concept, signature element in `../SKILL.md`), then check.
 
 ## Surface treatments to distrust by default
 
