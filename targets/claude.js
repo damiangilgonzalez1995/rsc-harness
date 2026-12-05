@@ -1,3 +1,4 @@
+import { pruneClaudeBootstrap } from './claude-lifecycle.js';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,12 +70,7 @@ export function hookWiringOf(entry) {
 // other settings are preserved. Empty event arrays (and an empty hooks object) are
 // pruned so we don't leave noise behind.
 export function unwireHook(paths) {
-  // The bootstrap lives in the COMMITTED tree, so leaving it behind does not just orphan a file the
-  // way a stray `.rsc/` entry would — it leaves an executable in something the user pushes. Nothing
-  // else removes it: uninstall and purge only ever knew about `.rsc/`.
-  try {
-    rmSync(join(paths.projectRoot, '.claude', 'rsc-bootstrap.mjs'), { force: true });
-  } catch { /* never let cleanup be the thing that fails */ }
+  const finish = (removed) => { pruneClaudeBootstrap(paths.projectRoot); return removed; };
 
   // The shadow CLAUDE.md exists only to keep the hook from being doubled by a natively-read
   // AGENTS.md. Unwiring the hook removes the reason for it. Only ever takes back an untouched one.
@@ -82,10 +78,10 @@ export function unwireHook(paths) {
   const removed = shadow ? [shadow] : [];
 
   const file = paths.hookTarget;
-  if (!existsSync(file)) return removed;
+  if (!existsSync(file)) return finish(removed);
   let settings;
-  try { settings = JSON.parse(readFileSync(file, 'utf8')); } catch { return removed; }
-  if (!settings.hooks) return removed;
+  try { settings = JSON.parse(readFileSync(file, 'utf8')); } catch { return finish(removed); }
+  if (!settings.hooks) return finish(removed);
   for (const event of Object.keys(settings.hooks)) {
     settings.hooks[event] = (settings.hooks[event] || []).filter((e) => {
       const s = hookWiringOf(e);
@@ -95,7 +91,7 @@ export function unwireHook(paths) {
   }
   if (Object.keys(settings.hooks).length === 0) delete settings.hooks;
   writeFileSync(file, JSON.stringify(settings, null, 2) + '\n');
-  return [...removed, file];
+  return finish([...removed, file]);
 }
 
 // SessionStart runs a project-local session-start.mjs via `node`: it prints
@@ -139,6 +135,9 @@ export function wireHook(paths, sourceMd, policy = {}) {
   // they import must be copied as their SIBLING — a subdirectory import would break once copied.
   copyFileSync(join(HERE, 'hook-once.mjs'), join(paths.projectRoot, '.rsc', 'hook-once.mjs'));
   copyFileSync(join(HERE, 'plugin-check.mjs'), join(paths.projectRoot, '.rsc', 'plugin-check.mjs'));
+  // Shared by the shell guards: what a command really runs, `bash -c` and `eval` unwrapped. A sibling
+  // for the same reason; a guard without it reads the raw command as before.
+  copyFileSync(join(HERE, 'shell-unwrap.mjs'), join(paths.projectRoot, '.rsc', 'shell-unwrap.mjs'));
   // Same reason: session-start imports the reaper for the landed-worktree sweep, so it travels as a
   // sibling too. Missing it does not break startup — the sweep is wrapped — it just goes silent.
   copyFileSync(join(HERE, 'worktree-reaper.mjs'), join(paths.projectRoot, '.rsc', 'worktree-reaper.mjs'));

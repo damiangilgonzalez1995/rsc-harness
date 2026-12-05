@@ -84,3 +84,18 @@ test('commits sin empujar y además árbol sucio: deniega y añade la pista del 
   assert.equal(decision(out), 'deny');
   assert.match(out.hookSpecificOutput.permissionDecisionReason, /git worktree add/);
 });
+
+// Upstream (E2E defect 15): `git -C . switch main` y `bash -c "git switch main"` esquivaban el guard,
+// que solo miraba `git switch` pegado. Ahora se juzga lo que el shell ejecuta (shell-unwrap.mjs).
+test('opciones globales de git y bash -c no esconden el cambio a main; el texto citado no cuenta', () => {
+  const root = repo();
+  writeFileSync(join(root, 'nuevo.js'), 'export const y = 1;\n');
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'feat: algo');
+  for (const command of ['git -C . switch main', 'git -c core.x=y checkout main', 'bash -c "git switch main"', `sh -c 'cd . && git checkout main'`]) {
+    assert.equal(decision(run(root, command)), 'deny', command);
+  }
+  for (const command of ['echo "git switch main"', 'git log --grep "git checkout main"']) {
+    assert.equal(decision(run(root, command)), 'allow', command);
+  }
+});
