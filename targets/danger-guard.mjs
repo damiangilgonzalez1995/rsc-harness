@@ -53,7 +53,8 @@ if (level === 'technical') allow();
 // Only shell commands can be dangerous here.
 let input = {};
 try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { allow(); }
-if (!['Bash', 'PowerShell'].includes(input.tool_name || input.toolName)) allow();
+const tool = input.tool_name || input.toolName;
+if (!['Bash', 'PowerShell'].includes(tool)) allow();
 const raw = input.tool_input?.command || input.toolInput?.command || '';
 if (typeof raw !== 'string' || !raw) allow();
 
@@ -174,7 +175,38 @@ function commandIsRmRf(text, depth = 0) {
 
 function isRmRecursiveForce() { return commandIsRmRf(cmd); }
 
+// PowerShell deletes recursively with its own words: `Remove-Item x -Recurse -Force` (or an alias:
+// rm, ri, del, erase, rd, rmdir). No Bash rule sees it, so on Windows the commonest wipe went
+// through unasked (upstream #380). The line is read as PowerShell tokens: a quoted string is one
+// word, so `Write-Output "a; Remove-Item . -Recurse -Force"` is text, not a delete. -WhatIf only
+// previews, so it is not stopped.
+function powerShellCommands(line) {
+  const commands = [];
+  let words = [];
+  for (const [token] of line.matchAll(/`\r?\n|#[^\r\n]*|'(?:''|[^'])*'|"(?:`[\s\S]|""|[^"`])*"|[;|&\r\n]|(?:`[\s\S]|[^\s;|&'"`])+/g)) {
+    if (/^`\r?\n$/.test(token) || token.startsWith('#')) continue;
+    if (/^[;|&\r\n]$/.test(token)) {
+      if (words.length) commands.push(words);
+      words = [];
+    } else {
+      words.push(token);
+    }
+  }
+  if (words.length) commands.push(words);
+  return commands;
+}
+
+function isPowerShellRecursiveRemove() {
+  if (tool !== 'PowerShell') return false;
+  return powerShellCommands(raw).some(([name, ...args]) => {
+    if (!/^(?:Microsoft\.PowerShell\.Management\\)?(?:Remove-Item|rm|ri|del|erase|rd|rmdir)$/i.test(name)) return false;
+    const flag = (key) => args.some((arg) => arg.toLowerCase() === key || arg.toLowerCase() === key + ':$true');
+    return flag('-recurse') && flag('-force') && !flag('-whatif');
+  });
+}
+
 const RULES = [
+  { id: 'ps-remove-recurse', why: 'borra archivos y carpetas enteras de forma irreversible (Remove-Item -Recurse -Force)', match: isPowerShellRecursiveRemove },
   { id: 'rm-rf', why: 'borra archivos o carpetas enteras de forma irreversible (rm con -r y -f)', match: isRmRecursiveForce },
   { id: 'find-delete', why: 'borra en masa todos los archivos que encuentra (find … -delete / -exec rm)', match: () => /\bfind\b[^|;&]*(-delete\b|-exec\s+rm\b)/i.test(cmd) },
   { id: 'dd-disk', why: 'sobrescribe un disco entero y puede destruir todo lo que contiene (dd of=/dev/…)', match: () => /\bdd\b[^|;&]*\bof=\/dev\//i.test(cmd) },

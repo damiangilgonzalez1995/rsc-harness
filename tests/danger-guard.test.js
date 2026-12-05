@@ -239,3 +239,32 @@ test('a heredoc fed to a shell is still judged — that body really runs', () =>
 test('a real delete next to a commit message is still caught', () => {
   assert.equal(decide(`git commit -m "limpieza" && rm ${RF} dist`).decision, 'ask');
 });
+
+// ── PowerShell's own recursive delete (upstream #380) ──────────────────────────────────────
+// `Remove-Item x -Recurse -Force` is the Windows wipe, and no Bash rule reads it. It is judged as
+// PowerShell tokens, so quoted text, a single-file delete or a -WhatIf preview are not stopped.
+test('#380 — PowerShell Remove-Item -Recurse -Force asks the person; text and previews do not', () => {
+  const ps = (command, root = ROOT) => {
+    const r = spawnSync('node', [GUARD, root], {
+      input: JSON.stringify({ tool_name: 'PowerShell', tool_input: { command } }),
+      encoding: 'utf8',
+    });
+    assert.equal(r.status, 0);
+    return r.stdout.trim() ? JSON.parse(r.stdout).hookSpecificOutput?.permissionDecision ?? 'warn' : 'allow';
+  };
+  const remove = `Remove-Item ${DASH}Recurse ${DASH}Force`;
+  for (const command of [`${remove} scratch`, `Remove-Item . \`\r\n ${DASH}Recurse ${DASH}Force`, `rm build ${DASH}Recurse ${DASH}Force:$true`,
+    `Microsoft.PowerShell.Management\\Remove-Item C:\\tmp\\x ${DASH}Force ${DASH}Recurse`, `git status; ${remove} .`]) {
+    assert.equal(ps(command), 'ask', command);
+  }
+  for (const command of ['git status', 'Remove-Item note.txt', `${remove} ${DASH}WhatIf .`,
+    `Write-Output "example; ${remove} ."`, `# ${remove} .`]) {
+    assert.equal(ps(command), 'allow', command);
+  }
+  // Only the PowerShell tool reads PowerShell words.
+  assert.equal(decide(`${remove} .`).decision, 'allow');
+  const opted = guardedRoot();
+  mkdirSync(join(opted, '.rsc'), { recursive: true });
+  writeFileSync(join(opted, '.rsc', '.no-danger-guard'), '');
+  assert.equal(ps(`${remove} .`, opted), 'allow');
+});
