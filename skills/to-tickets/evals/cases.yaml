@@ -30,3 +30,7 @@ capability:
   - scenario: "El usuario quiere descomponer un plan en tickets publicados."
     must_include:
       - "ticket"
+  - scenario: "Cada ticket dice qué criterios de la spec cierra y ningún criterio queda sin ticket."
+    must_include:
+      - "Cubre"
+      - "dos sentidos"

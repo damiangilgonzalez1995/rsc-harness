@@ -1,9 +1,9 @@
 # Recommend Skills — the skill map, sample printouts & the "siempre 3 opciones" pattern
 
-Phase 3 detail. Map discovery to individual rsc skills, print the exact
-`npx @damiangilgonzalez/harness add` commands, and run the requirements-first 3-option decision pattern
-for any significant choice. A skill **cannot install anything** — it recommends
-and prints commands the user runs.
+Phase 3 detail. Map discovery to individual rsc skills, propose the exact
+`npx @damiangilgonzalez/harness add <id>` commands, and run the requirements-first 3-option decision pattern
+for any significant choice. With a terminal, run them yourself after a one-word
+confirm ("say yes and I'll install them"); only without a shell, print them for the user to run.
 
 ## The skill map
 
@@ -25,7 +25,7 @@ always wants `harness` (the structure) + `deployment`/`secure-coding` (to connec
 external tools and handle credentials securely), and often `marketing`. It
 usually does NOT want `fastapi`/`nextjs` unless they're also building software.
 
-## What to print
+## What to propose
 
 One `npx @damiangilgonzalez/harness add` line per recommendation (or batch them on one line), each with
 its *why* in the user's language and level.
@@ -38,7 +38,7 @@ npx @damiangilgonzalez/harness add <skill> [<skill> ...]
 
 ```text
 Based on what you described (a web app with a backend, a Next.js UI, a landing
-page, and you want to ship it securely), install these:
+page, and you want to ship it securely), I'll install these:
 
 npx @damiangilgonzalez/harness add harness        # the control plane — scaffolds and governs the workspace
 npx @damiangilgonzalez/harness add fastapi postgresdb   # the API and the database
@@ -46,33 +46,33 @@ npx @damiangilgonzalez/harness add nextjs design  # the web UI people see
 npx @damiangilgonzalez/harness add marketing      # the words for your landing page
 npx @damiangilgonzalez/harness add secure-coding deployment   # ship it safely
 
-Once they're installed, run the harness skill and I'll build the project structure.
+Say yes and I'll install them, then build the project structure.
 ```
 
 ### Sample printout — non-code harness, running an agency's operations
 
 ```text
 You're organizing how your agency runs — client emails, contracts, invoicing,
-and you want it all findable. That's a non-code harness; install:
+and you want it all findable. That's a non-code harness; I'll install:
 
 npx @damiangilgonzalez/harness add harness        # your 01-TOOLS (connections) + docs (your second brain)
 npx @damiangilgonzalez/harness add secure-coding deployment   # connect email, payments, drive — and keep credentials safe
 npx @damiangilgonzalez/harness add marketing      # for the proposals, decks and copy you send clients
 
-Once installed, run the harness skill and I'll set up the structure that holds it all.
+Say yes and I'll install them, then set up the structure that holds it all.
 ```
 
 ### Sample printout — greenfield AI agent
 
 ```text
-You want an AI agent that answers questions over your own documents. Install:
+You want an AI agent that answers questions over your own documents. I'll install:
 
 npx @damiangilgonzalez/harness add harness            # the control plane
 npx @damiangilgonzalez/harness add building-agents    # agent loops, tools, RAG
 npx @damiangilgonzalez/harness add fastapi postgresdb # an API + database to serve it
 npx @damiangilgonzalez/harness add secure-coding deployment   # ship it safely
 
-Then run the harness skill.
+Say yes and I'll install them and set up the workspace.
 ```
 
 ## The "siempre 3 opciones" decision pattern

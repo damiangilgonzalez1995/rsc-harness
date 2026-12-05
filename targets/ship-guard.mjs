@@ -6,9 +6,9 @@
 // Enforces the "close the feature before you leave it" rule at the one deterministic
 // moment it matters: when a Bash command tries to switch to the trunk (main/master)
 // or merge into it. If the current feature branch has commits that were never pushed,
-// the guard DENIES the command and tells the agent to run `ship` (commit → push → PR).
+// the guard DENIES the command and tells the agent to commit → push → open the PR with the `pr` skill.
 // Uncommitted changes alone only earn a hint: they may be the user's own work, and git
-// already refuses a switch that would overwrite them. Opening the PR itself is `ship`'s job and the skill's
+// already refuses a switch that would overwrite them. Opening the PR itself is the `pr` skill's job and its
 // hard rule; this hook guarantees you cannot quietly abandon unsaved/unpushed work.
 //
 // Design: precise (only fires on a trunk switch/merge), local-only (no network, no gh),
@@ -112,13 +112,13 @@ const upstream = git('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'
 if (upstream) {
   const ahead = git('rev-list', '--count', `${upstream}..HEAD`);
   if (ahead && Number(ahead) > 0) {
-    deny(`Feature branch "${branch}" has ${ahead} commit(s) not pushed to ${upstream}. Push them and open the PR — run the \`ship\` skill — before switching to the trunk.${worktreeHint ? `\n${worktreeHint}` : ''}${tail}`);
+    deny(`Feature branch "${branch}" has ${ahead} commit(s) not pushed to ${upstream}. Push them and open the PR with the \`pr\` skill before switching to the trunk.${worktreeHint ? `\n${worktreeHint}` : ''}${tail}`);
   }
 } else {
   // No upstream at all: if the branch carries commits beyond the trunk, it was never pushed.
   const aheadOfTrunk = git('rev-list', '--count', 'main..HEAD') ?? git('rev-list', '--count', 'master..HEAD');
   if (aheadOfTrunk && Number(aheadOfTrunk) > 0) {
-    deny(`Feature branch "${branch}" was never pushed (no upstream, ${aheadOfTrunk} commit(s) ahead of the trunk). Push it and open a PR — run the \`ship\` skill — before leaving it.${worktreeHint ? `\n${worktreeHint}` : ''}${tail}`);
+    deny(`Feature branch "${branch}" was never pushed (no upstream, ${aheadOfTrunk} commit(s) ahead of the trunk). Push it and open a PR with the \`pr\` skill before leaving it.${worktreeHint ? `\n${worktreeHint}` : ''}${tail}`);
   }
 }
 

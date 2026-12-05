@@ -27,6 +27,9 @@ should_not_trigger:
   - prompt: "Escribe la spec de esta funcionalidad antes de tocar código."
     route_to: "to-spec"
     why: "Redactar la spec es el trabajo de to-spec, no de pr."
+  - prompt: "Fusiona la PR ya."
+    route_to: "git-workflow"
+    why: "pr nunca fusiona."
 
 capability:
   - scenario: "El usuario quiere el cuerpo de una PR que se revise de un vistazo."
@@ -38,3 +41,8 @@ capability:
     must_include:
       - ".github/workflows"
       - "gh pr create"
+  - scenario: "Abre la PR y asegúrate de que pasa el CI."
+    must_include:
+      - "git status --short"
+      - "gh pr checks"
+      - "--log-failed"

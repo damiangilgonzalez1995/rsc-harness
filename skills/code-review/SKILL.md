@@ -34,6 +34,8 @@ Busca el spec de origen, en este orden:
 3. Un archivo PRD/spec bajo `docs/`, `specs/` o `.scratch/` que coincida con el nombre de la rama o la feature.
 4. Si no encuentras nada, pregunta al usuario dónde está el spec. Si dice que no hay, el sub-agente de **Spec** se salta y reporta "no hay spec disponible".
 
+Pasa al sub-agente la spec **más cada cambio de alcance que un humano aprobó después**. Sin esos cambios, una revisión legítima del alcance parece un hueco de la spec y sale un falso positivo con mucha seguridad.
+
 ### 3. Identificar las fuentes de estándares
 
 Cualquier cosa en el repo que documente cómo debe escribirse el código, como `CODING_STANDARDS.md` o `CONTRIBUTING.md`. (En este proyecto: `CLAUDE.md` y `docs/CARTA-MAGNA.md`.)
@@ -69,21 +71,35 @@ Cuando el diff toca una ruta, un endpoint, una tabla, un secreto, una sesión o 
 
 Si el diff no toca nada de esto, no lo añadas.
 
+### Regla del 80 %
+
+Vale para los dos ejes. Pégala en ambos encargos:
+
+- Si no estás al menos un 80 % seguro de que un hallazgo es real, rastrea el valor por el código o márcalo `question`.
+- Sin `file:line` y sin escenario de fallo concreto (entrada → resultado incorrecto) es pregunta, no defecto.
+- Descarta: comprobaciones que ya hace el llamante, lo que impone el framework, código tras un flag apagado (como mucho `nit`), exigir nivel producción a tests o a código generado, y el estilo que impone el linter.
+- Gradúa por alcance × alcanzabilidad: a cuánta gente o datos afecta, y si una entrada real llega ahí. No infles la severidad.
+- Cero hallazgos es un resultado válido.
+
 ### 4. Lanzar ambos sub-agentes en paralelo
 
 Envía un único mensaje con dos llamadas a la herramienta `Agent`. Usa el subagente `general-purpose` para ambos.
+
+**Contexto limpio.** Cada sub-agente recibe solo: el diff y la lista de commits, el SHA revisado (`git rev-parse HEAD`), la spec o los estándares, y el comando que corre los tests. **No** le pases la conversación ni tu borrador de veredicto: quien busca confirmación la encuentra. Pídele que lea el fichero entero de cada hunk, no solo el hunk, y que termine con la lista de lo que atacó. «Nada encontrado» sin decir dónde miró no vale.
+
+**Formato de salida, en ambos encargos.** Cada sub-agente termina con un bloque ` ```json findings `: una lista de objetos con `lens` (`standards` o `spec`), `severity` (`blocker`|`should-fix`|`nit`|`question`), `file`, `line`, `claim`, `failure_scenario`, `evidence` y `criterion` (el id del criterio de la spec, o vacío). Sin ese bloque el paso 5 no puede consolidar.
 
 **Prompt del sub-agente de Estándares** — incluye:
 
 - El comando de diff completo y la lista de commits.
 - La lista de archivos-fuente de estándares que encontraste en el paso 3, **más el smell baseline del paso 3 pegado completo, y el baseline de seguridad y de front cuando aplique** — el sub-agente no tiene otro acceso a él.
-- El encargo: "Reporta — por archivo/hunk donde proceda — (a) cada lugar donde el diff viola un estándar documentado: cita el estándar (archivo + la regla); y (b) cualquier smell del baseline que detectes: nómbralo y cita el hunk. Distingue violaciones duras de juicios — las infracciones de estándar documentado pueden ser duras, pero los smells del baseline son siempre juicios, y un estándar documentado del repo prevalece sobre el baseline. Sáltate lo que el tooling imponga. Menos de 400 palabras."
+- El encargo: "Reporta — por archivo/hunk donde proceda — (a) cada lugar donde el diff viola un estándar documentado: cita el estándar (archivo + la regla); y (b) cualquier smell del baseline que detectes: nómbralo y cita el hunk. Distingue violaciones duras de juicios — las infracciones de estándar documentado pueden ser duras, pero los smells del baseline son siempre juicios, y un estándar documentado del repo prevalece sobre el baseline. Sáltate lo que el tooling imponga. Aplica la regla del 80 %. Termina con la lista de lo que atacaste y el bloque `json findings`. Menos de 400 palabras."
 
 **Prompt del sub-agente de Spec** — incluye:
 
 - El comando de diff y la lista de commits.
 - La ruta o el contenido recuperado del spec.
-- El encargo: "Reporta: (a) requisitos que el spec pedía y que faltan o están parciales; (b) comportamiento en el diff que no se pidió (scope creep); (c) requisitos que parecen implementados pero cuya implementación parece incorrecta. Cita la línea del spec por cada hallazgo. Menos de 400 palabras."
+- El encargo: "Reporta: (a) requisitos que el spec pedía y que faltan o están parciales; (b) comportamiento en el diff que no se pidió (scope creep); (c) requisitos que parecen implementados pero cuya implementación parece incorrecta; (d) por cada criterio de aceptación, su evidencia concreta: un test que fallaría sin el cambio o una salida observable. Sin evidencia, el criterio queda «no verificado»; «lo he leído en el código» no es evidencia; (e) tests o comportamiento que ningún criterio pidió. Una exclusión aprobada a propósito no es hallazgo; (f) si los tests del diff ejercitan la rama nueva y fallarían sin el cambio: señala aserciones sobre mocks, tests de solo camino feliz y aserciones borradas o debilitadas. Cita el id del criterio (`CA-3`, como numera `to-spec`) en el campo `criterion`. Aplica la regla del 80 %. Termina con la lista de lo que atacaste y el bloque `json findings`. Menos de 400 palabras."
 
 Si falta el spec, sáltate el sub-agente de Spec y anótalo en el reporte final. Si faltan las fuentes de estándares, lanza igual el de Estándares con el baseline, y anótalo también junto con la oferta del `CODING_STANDARDS.md`.
 
@@ -92,8 +108,7 @@ Si falta el spec, sáltate el sub-agente de Spec y anótalo en el reporte final.
 Un sub-agente que busca problemas puede exagerar uno. Antes de agregar, **dentro de cada eje
 por separado** (nunca mezclando Estándares con Spec):
 
-1. **Agrupar.** Pide a cada sub-agente que termine con un bloque ` ```json findings ` (`lens`, `severity`
-   blocker|should-fix|nit|question, `file`, `line`, `claim`, `failure_scenario`, `evidence`). Guarda
+1. **Agrupar.** Cada reporte trae su bloque ` ```json findings ` (esquema en el paso 4). Guarda
    cada reporte y ejecuta `npx @damiangilgonzalez/harness review consolidate <reporte>`. Junta los
    duplicados y baja a pregunta un blocker o should-fix sin `file:line` o sin escenario de fallo.
 2. **Verificar.** Cada hallazgo que marque `verify` va al agente **`finding-verifier`** (si el
@@ -108,6 +123,14 @@ Di la cuenta con honestidad ("7 reportados → 5 únicos → 2 confirmados") y l
 Presenta los dos reportes bajo los encabezados `## Estándares` y `## Spec`, verbatim o ligeramente limpiados. **No** fusiones ni reordenes los hallazgos — los dos ejes son deliberadamente separados (ver _Por qué dos ejes_).
 
 Termina con un resumen de una línea: total de hallazgos por eje, y el peor problema _dentro de cada eje_ (si lo hay). No elijas un único ganador entre ejes — eso es el reordenamiento que la separación existe para evitar.
+
+Cierra con **un único veredicto**:
+
+- **APPROVE** — ningún hallazgo que bloquee. Siguiente paso: `pr`.
+- **APPROVE WITH NITS** — solo `nit` o `question`. Se puede abrir el PR y arreglarlos después.
+- **CHANGES REQUESTED** — al menos un blocker CONFIRMED por `finding-verifier` e introducido por este diff.
+
+Solo bloquea lo CONFIRMED que causó este cambio. Lo que ya estaba antes es real, pero se anota aparte, bajo «Preexistente», y no bloquea. El veredicto no mezcla los ejes: sigue mostrando cada uno por separado.
 
 ## Por qué dos ejes
 

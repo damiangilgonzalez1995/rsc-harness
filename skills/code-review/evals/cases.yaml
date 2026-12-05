@@ -30,3 +30,10 @@ capability:
   - scenario: "El usuario quiere revisar una rama, PR o rango de commits frente a estandares y spec."
     must_include:
       - "estandares"
+  - scenario: "Revisa el diff de un servicio de checkout con dos cosas: (a) un bug real, el codigo nuevo repite en linea la logica de cart.compute_subtotal() como sum(precio * cantidad) y pierde el descuento por articulo; (b) un no-bug sembrado, una consulta SQL que interpola un valor y parece inyeccion, pero el valor es un enum del servidor ya validado antes en la misma funcion."
+    must_include:
+      - "CHANGES REQUESTED"
+      - "question"
+      - "CONFIRMED"
+      - "file:line"
+      - "alcance × alcanzabilidad"

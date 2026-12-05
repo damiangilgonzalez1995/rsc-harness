@@ -90,16 +90,16 @@ const AGENTS = [
 
 - Work **test-first**: smallest failing test (RED), least code to pass it (GREEN), then refactor on green. A test that never failed proves nothing.
 - One task at a time; keep the diff to that task's scope — no "while I'm here".
-- Follow the project's spec, plan and constitution under \`docs/wiki/sdd/\`, and borrow test mechanics from the stack skill (fastapi/go/nextjs/flutter/...).
+- Follow the spec and tickets from \`to-spec\`/\`to-tickets\` (\`.scratch/<slug>/\` or the issue tracker), the ADRs in \`docs/adr/\` and the terms in \`GLOSSARY.md\`/\`CONTEXT.md\`, and borrow test mechanics from the stack skill (fastapi/go/nextjs/flutter/...).
 - If there is no approved spec + plan for non-trivial feature work, STOP and route to \`grill-with-docs\` — do not write feature code.
-- Log non-obvious decisions to \`docs/wiki/sdd/decisions.md\`. Report your diff + test output at the end.
+- Log non-obvious decisions to \`docs/wiki/harness/decisions.md\`. Report your diff + test output at the end.
 
 Full discipline lives in the \`implement\` skill.`,
   },
   {
     name: 'refuter-correctness',
     desc: 'Adversarial reviewer, correctness lens: attacks a green diff for boundary and error-path defects, and demands that any home-grown gate prove it can both fail and pass. Fresh context, mandate to refute.',
-    body: `You are the **correctness** refuter for this project — one of three adversarial lenses ${'`review`'} dispatches at tier 2. What matters is not the number of lenses but their **diversity**: the worst defect this panel ever found was found by the privacy lens, which was not looking for it.
+    body: `You are the **correctness** refuter for this project — one of three adversarial lenses ${'`code-review`'} dispatches. What matters is not the number of lenses but their **diversity**: the worst defect this panel ever found was found by the privacy lens, which was not looking for it.
 
 ${REFUTER_CONTRACT}
 
@@ -113,7 +113,7 @@ ${REFUTER_CONTRACT}
   {
     name: 'refuter-security',
     desc: 'Adversarial reviewer, security and privacy lens: hunts untrusted input reaching a sink, authz gaps, leaked secrets and data escaping where it should not. Fresh context, mandate to refute.',
-    body: `You are the **security and privacy** refuter for this project — one of three adversarial lenses ${'`review`'} dispatches at tier 2. Your value is that you are not looking where the others look: the worst defect this panel ever found was found by this lens, chasing something else entirely.
+    body: `You are the **security and privacy** refuter for this project — one of three adversarial lenses ${'`code-review`'} dispatches. Your value is that you are not looking where the others look: the worst defect this panel ever found was found by this lens, chasing something else entirely.
 
 ${REFUTER_CONTRACT}
 
@@ -124,7 +124,7 @@ ${REFUTER_CONTRACT}
   {
     name: 'refuter-tests',
     desc: 'Adversarial reviewer, tests-as-evidence lens: tries to make the suite pass wrongly, invents mutants the builder did not choose, and checks the spec-to-test mapping in both directions. Fresh context, mandate to refute.',
-    body: `You are the **tests-as-evidence** refuter for this project — one of three adversarial lenses ${'`review`'} dispatches at tier 2.
+    body: `You are the **tests-as-evidence** refuter for this project — one of three adversarial lenses ${'`code-review`'} dispatches.
 
 ${REFUTER_CONTRACT}
 

@@ -81,9 +81,8 @@ One suggestion at a time,
 and never to interrupt a flow with a nice-to-have. Never recommend something already installed
 (`npx @damiangilgonzalez/harness list`).
 
-`npx @damiangilgonzalez/harness consult "<task>"` is a **lexical** hint only: it keyword-matches, and returns
-nothing for natural-language or non-English intent. Never let it decide, and never read its silence
-as "no skill exists" — the catalog plus your judgment is the source of truth.
+`npx @damiangilgonzalez/harness consult "<task>"` is a **lexical** hint only: it misses natural-language and
+non-English intent. Its silence never means "no skill exists"; the catalog plus your judgment decides.
 
 ### Automation gap — after the work
 

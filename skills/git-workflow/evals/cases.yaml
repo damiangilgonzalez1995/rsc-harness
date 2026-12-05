@@ -19,14 +19,16 @@ should_trigger:
     why: Spanish; the strict-parser escape hatch (widen headerPattern or move the emoji behind the header) lives in this skill.
   - prompt: "Tag v2.1.0 and write the release notes"
     why: Release mechanics — annotated tag plus gh release create --generate-notes.
+  - prompt: "Tengo WIP sin commitear y quiero empezar otra cosa"
+    why: Spanish; dirty tree plus new work is the textbook case for a worktree off a fresh origin/main, keeping the WIP untouched.
 
 should_not_trigger:
   - prompt: "I'm done and verified, land this work into main"
     route_to: none
     why: The land/merge decision and pre-ship safety checklist have no dedicated shipping skill in this catalog; git-workflow only owns the conventions layer.
-  - prompt: "Set up an isolated checkout so I don't dirty main before I start coding"
-    route_to: none
-    why: Workspace isolation up front, before any code is touched, has no dedicated skill in this catalog.
+  - prompt: "Write the PR description and open the pull request"
+    route_to: pr
+    why: The PR body, title and gh pr create belong to pr; git-workflow only makes the branch and commits clean.
   - prompt: "Write a GitHub Actions workflow that publishes a release on tag push"
     route_to: deployment
     why: CI/CD release automation, not the manual/local release act.
@@ -49,4 +51,4 @@ capability:
       - Bump is MAJOR because of the breaking change, with a tag of the form vX.0.0.
       - Uses gh release create vX.0.0 --generate-notes (or an equivalent that produces notes).
       - Uses git push --force-with-lease (not bare --force) for the post-rebase push.
-      - Does NOT add a Claude Co-Authored-By or "Generated with" footer; authorship stays Eric.
+      - Does NOT add a Claude Co-Authored-By or "Generated with" footer; authorship stays with the configured git user.

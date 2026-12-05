@@ -22,9 +22,12 @@ set +a
 
 : "${<TOOL>_API_KEY:?<TOOL>_API_KEY not set in $ENV_PATH}"
 
-# TODO: replace with the real read-only call for this provider.
-# curl -fsS "https://api.<provider>.com/v1/me" \
-#   -H "Authorization: Bearer ${<TOOL>_API_KEY}" \
-#   | python3 -m json.tool
+# Stub: fails until someone writes the real read-only call. A template must never
+# report "credentials valid" without having called the provider.
+echo "ERROR: connection check not implemented — replace this stub with a read-only API call before trusting this script." >&2
+exit 1
 
-echo "OK — credentials valid."
+# Example, once the stub above is replaced:
+# curl -fsS --max-time 15 "https://api.<provider>.com/v1/me" \
+#   -H "Authorization: Bearer ${<TOOL>_API_KEY}" >/dev/null
+# echo "OK — credentials valid."
