@@ -86,7 +86,19 @@ for harness-level choices, but defer concrete deploy mechanics to `deployment`, 
 
 The skill proposes, the user confirms, the skill executes. Every destructive operation (deleting a legacy folder, merging into an existing `CLAUDE.md`) requires explicit consent quoted back from the user, not inferred.
 
-**Out of scope:** adding a single tool — the user does `cp -r 01-TOOLS/_TEMPLATE 01-TOOLS/<X>` manually, no need for the full protocol; and refactoring runtime code — this skill is operational tooling only, never runtime.
+**Out of scope:** refactoring runtime code — this skill is operational tooling only, never runtime. Adding a single tool skips the five phases; follow the next section.
+
+## One tool the catalog does not cover
+
+The user names one tool ("connect my Holded", "can the agent read our Sage?") and `providers.yaml` has no entry. No full protocol: copy `01-TOOLS/_TEMPLATE/` to `01-TOOLS/<TOOL>/` and fill it under these rules.
+
+1. **Docs first, never memory.** Search the vendor's developer docs, the official MCP registry (`registry.modelcontextprotocol.io`) and the user manual's export/import chapter. Write every source into the tool's `README.md` with its URL and the date you read it. Found nothing? Say so. An invented endpoint costs the user a week.
+2. **The 60-day rule.** An existing `01-TOOLS/<TOOL>/README.md` with sources older than 60 days gets checked again before you quote a plan, a price or an endpoint.
+3. **The least dangerous route.** Official MCP → official API with scoped tokens → built-in integration → file exchange (export to a folder, official import file) → a read-only copy of the database, never the live one. Screen automation (RPA) and scraping are not routes.
+4. **Read-only first.** Writing is a separate, explicit decision, and only through the vendor's API or its official import format. Never write straight into a desktop program's database.
+5. **`test_connection` proves it.** One cheap read prints `OK`. For a read-only connection it must also show that a write is refused with a permission error; any other error proves nothing. For an API, list the token's scopes and fail if a write scope is there. Never fire a real write to see what happens.
+
+A full typed client (auth, pagination, retries) goes to `api-connector-builder` once the route is chosen.
 
 ## Protocol — five phases
 

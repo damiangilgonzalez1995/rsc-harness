@@ -30,3 +30,7 @@ capability:
   - scenario: "El usuario pide un sitio de calidad de premio, cinematografico o guiado por movimiento."
     must_include:
       - "GSAP"
+  - scenario: "El usuario quiere un hero donde el scroll hace avanzar un video de un vuelo de camara, y que vaya fluido en movil."
+    must_include:
+      - "fotograma clave"
+      - "Blob"

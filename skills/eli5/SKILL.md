@@ -40,9 +40,14 @@ one line      : what this explanation left out (only if it left something out)
 Three to five visuals is the whole page. Inline SVG or plain HTML boxes beat any chart library here:
 the drawing has to be readable on a phone, at a glance, with no legend to study.
 
+Inside a product, borrow its colours, type and spacing. Never invent an identity for the page.
+
 ```bash
 open path/to/eli5-<topic>.html
 ```
+
+When the topic moves (a process over time, an algorithm running), offer an animated video in one
+line. Never build it unasked: it costs time, and often an API key. On yes, use `remotion-video`.
 
 ## Anti-patterns
 

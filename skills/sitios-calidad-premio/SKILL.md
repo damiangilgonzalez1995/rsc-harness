@@ -32,6 +32,17 @@ Construye un sitio cohesionado y memorable donde la idea visual, el material, la
 - Haz que los efectos de puntero sean aditivos. Soporta tactil, teclado, punteros gruesos, perdida de foco de la ventana y cambios de visibilidad sin dejar la interfaz a medias.
 - Disena un primer fotograma estatico que siga estando completo cuando no haya JavaScript, ni reproduccion de medios, ni WebGL, ni movimiento.
 
+### Si el hero es un video que avanza con el scroll
+
+El scroll mueve el cabezal del video; la pagina no reproduce nada. Cada paso de scroll es un salto (seek), y cada salto decodifica desde el ultimo fotograma clave. Ahi falla casi siempre.
+
+- Codifica para saltar, no para reproducir: H.264, sin audio, un fotograma clave cada 8 fotogramas e indice al principio (`-an -g 8 -keyint_min 8 -sc_threshold 0 -movflags +faststart`). Para movil, un archivo aparte a 720 de ancho con un fotograma clave cada 4.
+- Carga el clip como Blob. Si el servidor ignora las peticiones por rangos, un `<video>` en streaming no es navegable y cada salto cae en el fotograma 0.
+- Manten un solo salto en curso por clip. Los saltos en cola congelan el movil con un gesto rapido.
+- Deja el poster visible hasta que se pinte un fotograma, y conserva `muted` y `playsinline`. iOS no pinta un video que nunca se reprodujo.
+- Con movimiento reducido o Save-Data no descargues video: muestra los posters.
+- Si son varios clips encadenados, cada uno empieza en el ultimo fotograma real del anterior, extraido con ffmpeg (`-sseof -1 -update 1`). Una descripcion o la imagen original no basta: la costura salta.
+
 ## 4. Construye el sistema de movimiento
 
 - Usa GSAP como sistema de animacion principal.
