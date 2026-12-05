@@ -107,6 +107,8 @@ When the task is bigger than the page — a launch, an email sequence, cross-cha
 
 Full email templates, subject-line patterns, launch arc, X/LinkedIn/newsletter adaptation, SEO-aware structure → `references/campaigns-and-channels.md`.
 
+Copy on top of an unsettled offer inherits its gaps. When buyer evidence, the offer itself or the steps to purchase are still open, settle them first → `references/offer-and-funnel.md`. A spoken sales video (VSL) with a word budget and scene table → `references/vsl.md`.
+
 ## SEO & GEO
 
 Keep copy *SEO-aware* by default: one `<h1>`, scannable subheads that answer queries, benefit in the
