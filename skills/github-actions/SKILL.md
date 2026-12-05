@@ -1,6 +1,6 @@
 ---
 name: github-actions
-description: "Use when authoring or fixing GitHub Actions CI/CD — workflows under .github/workflows, triggers, job matrix, caching, token permissions, OIDC cloud deploys, environment gates, reusable workflows. NOT the Dockerfile or image build strategy (that is `docker`), NOT the branching model (that is `git-workflow`), NOT release readiness (that is `ship`)."
+description: "Use when authoring or fixing GitHub Actions CI/CD — workflows under .github/workflows, triggers, job matrix, caching, token permissions, OIDC cloud deploys, environment gates, reusable workflows. NOT the Dockerfile or image build strategy (that is `docker`), NOT the branching model (that is `git-workflow`), NOT the PR or the release strategy (that is `pr` / `deployment`)."
 tags: [github-actions, ci-cd, workflows, oidc, caching]
 recommends: [docker, git-workflow, deployment, secure-coding, aws-essentials, vercel]
 origin: risco
@@ -16,7 +16,7 @@ This skill owns the workflow layer — the `.github/workflows/*.yml` files, thei
 | --- | --- | --- |
 | The `Dockerfile`, image build strategy | `../docker/SKILL.md` | The workflow may *call* `docker build`; designing the image is not this skill. |
 | Branching model, PR hygiene, merge vs rebase, commit conventions | `../git-workflow/SKILL.md` | That is the source-control model, not the CI config layer. |
-| Release readiness checklist, changelog, the shipping decision | `../pr/SKILL.md` (the PR that ships it) | Whether to release is a decision; this skill only automates the mechanics. |
+| Release readiness, the PR, the release strategy | `../pr/SKILL.md`, `../deployment/SKILL.md` | Whether to release is a decision; this skill only automates the mechanics. |
 | Blue/green, canary, rollback *theory* | `../deployment/SKILL.md` | Actions triggers the deploy; the strategy is deployment's. |
 | Choosing the host and its deploy primitives | `../vercel/SKILL.md`, `../aws-essentials/SKILL.md` | Actions *triggers* the deploy; the host owns the target. |
 | Triaging SAST/CVE findings, threat modeling | `../secure-coding/SKILL.md` | This skill runs a scanner *as a job*; it does not interpret the report. |
@@ -59,8 +59,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7        # first-party, current major
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v6        # first-party, current major
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm                     # built-in lockfile-keyed cache
@@ -72,26 +72,26 @@ jobs:
 Why those three lines are not optional:
 - `permissions: contents: read` at the top — **default token permissions may be write**, and a leaked write token can push tags or publish packages. Widen per job and only to what that job needs (`packages: write` to publish, `id-token: write` for OIDC), never at the top.
 - `concurrency` + `cancel-in-progress: true` — without it every push to an open PR leaves the old run finishing and billing. One group per ref keeps at most one running + one pending.
-- `actions/checkout@v7`, `setup-node@v7` are the current majors (checkout v7.0.1, setup-node v7.1.0). Node 20 was removed as an action runtime on **2026-09-23**; runners now execute every JS action on **Node 24**, so stay on majors built for it. checkout v7 also refuses to check out a fork PR under `pull_request_target` / `workflow_run` unless you set `allow-unsafe-pr-checkout: true` — never set it.
+- `actions/checkout@v6`, `setup-node@v6` are the current majors (checkout v6.0.2, setup-node v6.4.0). Old majors run on Node 20, removed from runners in **September 2026**; JS actions are forced onto **Node 24** by default since June 2026.
 
 ## Caching
 
 Two mechanisms, in order of preference:
 
 1. **Built-in `cache:` on `setup-*`** — `setup-node`, `setup-python`, `setup-go`, etc. cache the package manager's store keyed on the lockfile. Free, one line. Use it.
-2. **`actions/cache@v6`** — for anything else (build output, custom tool dirs, compiled artifacts).
+2. **`actions/cache@v4`** — for anything else (build output, custom tool dirs, compiled artifacts).
 
 The cache key is the whole game. A cache is **immutable once written for a key** — if your key never changes, you cache stale deps forever.
 
 ```yaml
 # Bad — fixed key never invalidates; you restore yesterday's broken node_modules forever
-- uses: actions/cache@v6
+- uses: actions/cache@v4
   with:
     path: ~/.npm
     key: npm-cache
 
 # Good — key changes when the lockfile changes; restore-keys gives a warm partial hit
-- uses: actions/cache@v6
+- uses: actions/cache@v4
   with:
     path: ~/.npm
     key: ${{ runner.os }}-npm-${{ hashFiles('**/package-lock.json') }}
@@ -114,17 +114,17 @@ jobs:
       max-parallel: 4
       matrix:
         os: [ubuntu-latest, macos-latest]
-        node: [22, 24, 26]
+        node: [20, 22, 24]
         exclude:
           - os: macos-latest      # don't pay the macOS multiplier on every version
-            node: 22
+            node: 20
         include:
-          - os: ubuntu-latest     # matches an existing cell: adds lint: true to it, no new cell
+          - os: ubuntu-latest     # one extra cell: lint only on the canonical combo
             node: 24
             lint: true
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with: { node-version: "${{ matrix.node }}", cache: npm }
       - run: npm ci && npm test
 ```
@@ -209,7 +209,7 @@ deploy:
     id-token: write
     contents: read
   steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v6
     - uses: aws-actions/configure-aws-credentials@<full-40-char-sha>
       with:
         role-to-assume: arn:aws:iam::123456789012:role/gh-deploy
