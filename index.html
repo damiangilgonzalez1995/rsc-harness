@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>harness · el arnés de tu agente de IA</title>
+  <meta name="description" content="Tú decides qué construir. harness le da a tu agente de IA un método de desarrollo probado, memoria entre sesiones y reflejos. Un comando: npx @damiangilgonzalez/harness@latest onboard">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06070c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306070c'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%2328e1ff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="assets/landing.css">
+  <script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+  <canvas id="sea" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <a class="brand" href="#top"><span class="dot"></span>harness</a>
+    <nav>
+      <a href="#metodo">Método</a>
+      <a href="#memoria">Memoria</a>
+      <a href="#skills">Skills</a>
+      <a href="#interfaz">Interfaz</a>
+      <a href="https://github.com/damiangilgonzalez1995/rsc-harness">GitHub</a>
+      <a class="pill" href="#instalar">Instalar</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- hero -->
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Claude Code, Codex, Cursor y 14 más</p>
+        <h1>Tu agente,<br><span class="glow">con arnés.</span></h1>
+        <p class="lead">Tú decides qué construir. harness le da a tu agente de IA un método de desarrollo probado, memoria entre sesiones y reflejos.</p>
+        <div class="cta">
+          <div class="cmd" data-copy="npx @damiangilgonzalez/harness@latest onboard">
+            <code><span class="prompt">$</span>npx @damiangilgonzalez/harness@latest onboard</code>
+            <button type="button" class="copy" aria-label="Copiar el comando">Copiar</button>
+          </div>
+          <a class="ghost" href="https://github.com/damiangilgonzalez1995/rsc-harness">Ver en GitHub →</a>
+        </div>
+      </div>
+      <figure class="kernel glass" aria-label="Diagrama animado: tú pides algo, el agente consulta memoria, wiki, reglas, skills, hooks y método, y entrega una PR">
+        <div class="kernel-stage"><pre id="kernel" aria-hidden="true"></pre></div>
+        <figcaption>El modelo es el cerebro. <span>El harness es todo lo demás.</span></figcaption>
+      </figure>
+      <p class="hint">Mueve el cursor por el agua</p>
+    </section>
+
+    <!-- 01 metodología -->
+    <section class="block method reveal" id="metodo" aria-labelledby="s1">
+      <p class="label">01 — El método</p>
+      <h2 id="s1">Una metodología de desarrollo probada para proyectos grandes.</h2>
+      <p class="body"><b>Spec primero, test primero.</b> El agente encadena los pasos solo.</p>
+      <!-- Fixed-height stage. method.js draws the pipe between the nodes and moves the tokens:
+           idea → questions → spec → tickets → parallel agents → review → PR, in a loop. -->
+      <div class="m-stage glass" id="method" role="img" aria-label="La cadena del trabajo grande: los hooks la activan; grill-with-docs pregunta, to-spec escribe la spec, to-tickets la parte en tickets, implement-spec los resuelve con varios agentes a la vez, code-review revisa y pr abre la PR">
+        <div class="mf" aria-hidden="true">
+          <svg class="mf-pipe"></svg>
+          <div class="mf-hook"><span class="mf-node mf-zap"></span><b>hooks</b><em>la activan solos</em></div>
+          <ol class="mf-line">
+            <li data-i="0"><span class="mf-node" data-ic="ask"></span><code>grill-with-docs</code><em>preguntas</em></li>
+            <li data-i="1"><span class="mf-node" data-ic="doc"></span><code>to-spec</code><em>la spec</em></li>
+            <li data-i="2"><span class="mf-node" data-ic="ticket"></span><code>to-tickets</code><em>tickets</em></li>
+            <li data-i="3" class="mf-par"><span class="mf-node mf-bots"><i class="mf-slot"></i><i class="mf-slot"></i><i class="mf-slot"></i></span><code>implement-spec</code><em>en paralelo</em></li>
+            <li data-i="4"><span class="mf-node" data-ic="search"></span><code>code-review</code><em>revisión</em></li>
+            <li data-i="5"><span class="mf-node" data-ic="pr"></span><code>pr</code><em>PR lista</em></li>
+          </ol>
+          <div class="mf-toks"></div>
+        </div>
+      </div>
+      <!-- The two ideas the chain is built on (README §3): spec first, test first. Pure CSS loops, fixed height. -->
+      <div class="m-duo">
+        <div class="m-idea glass">
+          <div class="mi-viz mi-sdd" aria-hidden="true"><span class="mi-doc"><i></i><i></i><i></i><i></i></span><span class="mi-arrow">→</span><span class="mi-code">&lt;/&gt;</span></div>
+          <p><b>Spec primero</b> <code>SDD</code></p>
+          <em>Lo que se quiere queda escrito antes de tocar código.</em>
+          <small><code>grill-with-docs</code> → <code>to-tickets</code></small>
+        </div>
+        <div class="m-idea glass">
+          <div class="mi-viz mi-tdd" aria-hidden="true"><span class="mi-t mi-red">✗ test</span><span class="mi-arrow">→</span><span class="mi-c">código</span><span class="mi-arrow">→</span><span class="mi-t mi-green">✓ test</span></div>
+          <p><b>Test primero</b> <code>TDD</code></p>
+          <em>El test que falla va antes que el código que lo arregla.</em>
+          <small>en cada agente de <code>implement-spec</code></small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 memoria -->
+    <section class="block memory reveal" id="memoria" aria-labelledby="s2">
+      <p class="label">02 — La memoria</p>
+      <h2 id="s2">Háblale a tu agente. Mira cómo recuerda.</h2>
+      <p class="body">Lo que le pides recordar va a la wiki del proyecto. Mañana, en una sesión nueva, lo lee antes de empezar.</p>
+      <div class="mem-grid">
+        <div class="bh-chat glass" id="memchat" aria-label="Conversación de ejemplo con un agente que tiene harness">
+          <div class="bh-top"><i></i><i></i><i></i><span>claude · ~/mi-app</span><b class="bh-session">sesión 1</b></div>
+          <div class="bh-msgs" aria-live="polite"></div>
+          <div class="bh-input"><span class="t-acc">›</span> <span class="bh-typing"></span><span class="caret"></span></div>
+        </div>
+        <div class="brain-wrap glass" id="brain">
+          <canvas class="brain-cv" role="img" aria-label="La wiki del proyecto como un sistema de órbitas: index.md es el núcleo; cada carpeta es una órbita y sus páginas, cuentas de luz que la recorren. Crece con lo que guardas en el chat y se ilumina con lo que el agente lee"></canvas>
+          <div class="brain-hud"><span>docs/wiki/</span><span><b class="b-pages">0</b> páginas</span><span><b class="b-dirs">0</b> carpetas</span></div>
+          <div class="brain-drag">arrastra para girar</div>
+          <div class="brain-feed"></div>
+          <div class="brain-tip"></div>
+        </div>
+      </div>
+      <ul class="levels">
+        <li><b>Wiki del proyecto</b><span>Lo que el proyecto sabe.</span><code>docs/wiki/</code></li>
+        <li><b>Diario de sesión</b><span>Dónde lo dejaste: rama, ficheros, commits.</span><code>.rsc/memory/</code></li>
+        <li><b>Lecciones</b><span>Reglas cortas que tú apruebas.</span><code>.rsc/memory/lessons/</code></li>
+        <li><b>Tu memoria</b><span>Cómo te gusta trabajar.</span><code>~/.claude/projects/</code></li>
+      </ul>
+      <p class="fine">Nada guarda tus conversaciones. Solo se recuerda lo que alguien escribe a propósito.</p>
+    </section>
+
+    <!-- 03 skills -->
+    <section class="block skills reveal" id="skills" aria-labelledby="s3">
+      <p class="label">03 — Skills que se notan desde el día uno</p>
+      <h2 id="s3">316 skills. Las útiles, ya puestas.</h2>
+      <div class="skills-grid" id="skills-term">
+        <div class="skill-tabs" role="tablist" aria-label="Skills">
+          <button type="button" role="tab" data-tab="no-me-rayes"><code>no-me-rayes</code><span>Respuestas cortas, no muros de texto.</span></button>
+          <button type="button" role="tab" data-tab="wayfinder"><code>wayfinder</code><span>Trabajo enorme: un mapa de decisiones.</span></button>
+          <button type="button" role="tab" data-tab="pr"><code>pr</code><span>La PR que se entiende sin leer el diff.</span></button>
+          <button type="button" role="tab" data-tab="sweep"><code>sweep</code><span>Barre el contexto que ya no es verdad.</span></button>
+          <button type="button" role="tab" data-tab="overview"><code>overview</code><span>Qué está revisado y qué está mal.</span></button>
+          <button type="button" role="tab" data-tab="retro"><code>retro</code><span>Qué cambiar para la próxima sesión.</span></button>
+        </div>
+        <div class="term glass">
+          <div class="term-top"><i></i><i></i><i></i><span class="term-title">claude · ~/mi-app</span></div>
+          <div class="term-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 interfaz -->
+    <section class="block ui reveal" id="interfaz" aria-labelledby="s4">
+      <div class="ui-grid">
+        <div>
+          <p class="label">04 — Interfaz</p>
+          <h2 id="s4">La IA diseña de memoria. Y su memoria es la plantilla media.</h2>
+          <p class="body">Con <b>Inspo</b>, tu agente mira webs reales antes de dibujar nada: busca por estilo, por color o por sección, te enseña unas pocas y eliges una antes de que dibuje. Gratis, sin cuenta ni clave.</p>
+          <div class="ui-stats">
+            <div><b data-count="832">0</b><span>webs reales</span></div>
+            <div><b data-count="2320">0</b><span>pantallas</span></div>
+            <div><b data-count="1">0</b><span>orden: <code>/redesign</code></span></div>
+          </div>
+        </div>
+        <div class="inspo glass">
+          <div class="inspo-bar"><span id="inspo-query"></span><b id="inspo-result"></b></div>
+          <div class="inspo-wall" id="inspo-wall" aria-hidden="true">
+            <div class="wcol"></div><div class="wcol rev"></div><div class="wcol"></div>
+          </div>
+          <div class="inspo-tray" aria-hidden="true">
+            <div class="tray-g"><small>referencias</small><div class="slots"><i class="slot"></i><i class="slot"></i><i class="slot"></i></div></div>
+            <span class="tray-arrow">→</span>
+            <div class="tray-g"><small id="inspo-mine-l">de memoria</small><div class="mine"><i class="m-nav"></i><i class="m-h1"></i><i class="m-p"></i><i class="m-btn"></i></div></div>
+          </div>
+        </div>
+      </div>
+      <ol class="redesign" id="redesign">
+        <li style="--i:0">Contexto</li>
+        <li style="--i:1">Capturas del antes</li>
+        <li style="--i:2">5 análisis a la vez<span class="par" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></li>
+        <li style="--i:3" class="you">Eliges el estilo</li>
+        <li style="--i:4">Prototipo</li>
+        <li style="--i:5" class="you">Antes y después</li>
+        <li style="--i:6">Programa el rediseño</li>
+      </ol>
+      <p class="fine"><code>/redesign</code>: siete pasos, y tú solo decides dos.</p>
+    </section>
+
+    <!-- 05 antes / después -->
+    <section class="block reveal" aria-labelledby="s5">
+      <p class="label">05 — La diferencia</p>
+      <h2 id="s5">Mismo modelo. Distinto resultado.</h2>
+      <div class="versus">
+        <figure class="glass chat off">
+          <figcaption>Sin harness</figcaption>
+          <p class="you" style="--t:.3">Arregla el login</p>
+          <p class="bot" style="--t:.8">Hecho. <em>(sin test)</em></p>
+          <p class="you" style="--t:3.4">¿Qué cambiamos ayer?</p>
+          <p class="bot" style="--t:3.9">No tengo contexto de sesiones anteriores.</p>
+        </figure>
+        <figure class="glass chat on">
+          <figcaption>Con harness</figcaption>
+          <p class="you" style="--t:.3">Arregla el login</p>
+          <p class="bot typed" style="--t:.9"><span class="tx">¿Solo email o también Google?</span></p>
+          <p class="bot typed ok" style="--t:2"><span class="tx"><span class="st bad" style="--s:0">test que falla</span> → <span class="st" style="--s:1">arreglo</span> → <span class="st good" style="--s:2">en verde</span><br>PR abierta con la evidencia.</span></p>
+          <p class="you" style="--t:3.4">¿Qué cambiamos ayer?</p>
+          <p class="bot typed" style="--t:3.9"><span class="tx">Rama <code>feat/login</code>: 3 ficheros, 2 commits.</span></p>
+        </figure>
+      </div>
+      <p class="fine">Ejemplo ilustrativo.</p>
+    </section>
+
+    <!-- 06 perfiles -->
+    <section class="block split reveal" aria-labelledby="s6">
+      <div>
+        <p class="label">06 — Crece contigo</p>
+        <h2 id="s6">Empiezas pequeño. Lo demás llega cuando hace falta.</h2>
+        <p class="body">Si una tarea pide una skill que no tienes, el harness te la propone y te dice por qué. Con un «sí», la instala.</p>
+        <div class="stats">
+          <div><b data-count="316">0</b><span>skills</span></div>
+          <div><b data-count="34">0</b><span>agentes</span></div>
+          <div><b data-count="17">0</b><span>asistentes</span></div>
+        </div>
+      </div>
+      <div class="rings" role="img" aria-label="Cuatro perfiles concéntricos: minimal, la base, dentro de core, que suma el método y la seguridad, dentro de ui, que suma la interfaz, dentro de full, todo el catálogo">
+        <div class="ring r4"><span>full <small>todo el catálogo</small></span>
+          <div class="ring r3"><span>ui <small>+ interfaz</small></span>
+            <div class="ring r2"><span>core <small>+ método y seguridad</small></span>
+              <div class="ring r1"><span>minimal <small>la base</small></span><em>empiezas aquí</em></div>
+            </div>
+          </div>
+        </div>
+        <span class="arrive" aria-hidden="true">+ security-scan</span>
+      </div>
+    </section>
+
+    <!-- 07 instalar -->
+    <section class="block final reveal" id="instalar" aria-labelledby="s7">
+      <p class="label">07 — Instalar</p>
+      <h2 id="s7">Un comando. Cuatro preguntas.<br>Nada se escribe sin tu sí.</h2>
+      <div class="install-grid">
+        <div class="term glass">
+          <div class="term-top"><i></i><i></i><i></i><span class="term-title">zsh · ~/mi-app</span></div>
+          <div class="term-body" id="install-term"></div>
+        </div>
+        <div class="install-side">
+          <div class="cmd" data-copy="npx @damiangilgonzalez/harness@latest onboard">
+            <code><span class="prompt">$</span>npx @damiangilgonzalez/harness@latest onboard</code>
+            <button type="button" class="copy" aria-label="Copiar el comando">Copiar</button>
+          </div>
+          <p class="or">¿Usas un agente? Pégale esto en el chat:</p>
+          <div class="cmd prompt-box" data-copy="Lee https://github.com/damiangilgonzalez1995/rsc-harness y prepara rsc para este proyecto. Hazme las preguntas del onboarding, enséñame el plan exacto y espera a que lo acepte antes de escribir.">
+            <code>Lee github.com/damiangilgonzalez1995/rsc-harness y prepara rsc para este proyecto. Hazme las preguntas del onboarding, enséñame el plan exacto y espera a que lo acepte antes de escribir.</code>
+            <button type="button" class="copy" aria-label="Copiar el mensaje">Copiar</button>
+          </div>
+          <a class="ghost" href="https://github.com/damiangilgonzalez1995/rsc-harness#readme">Leer el README completo →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span><span class="dot"></span>harness</span>
+    <span class="credit">Fondo: plancton de <a href="https://github.com/DesignerStephen1/ascii-animals">ascii-animals</a>, de drewdi y Stephen Zhang (<a href="assets/ascii-animals-LICENSE.txt">MIT</a>).</span>
+  </footer>
+
+  <script type="module" src="assets/landing.js"></script>
+</body>
+</html>
