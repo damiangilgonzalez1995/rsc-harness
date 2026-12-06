@@ -355,3 +355,29 @@ if ("IntersectionObserver" in window && !still.matches) {
 } else {
   reveals.forEach((el) => el.classList.add("in"));
 }
+
+/* ── la IA: every pose is a short alpha loop ────────── */
+// Each <video data-ia="pose"> shows its still (poster) and plays assets/ia/ia_<pose>_bucle.* while on screen.
+// Safari can't read the WebM's alpha and only Safari reliably reads the HEVC's, so pick by engine
+// (every browser on iPhone/iPad is WebKit). A missing loop keeps the still; reduced motion keeps the still.
+{
+  const vids = $$("video[data-ia]");
+  if (vids.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const ua = navigator.userAgent;
+    const webkit = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      || (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/.test(ua));
+    const ext = webkit ? "mov" : "webm";
+    const io = new IntersectionObserver((entries) => {
+      for (const { target: v, isIntersecting } of entries) {
+        if (!isIntersecting) { v.pause(); continue; }
+        if (!v.dataset.loaded) { v.dataset.loaded = "1"; v.src = `assets/ia/ia_${v.dataset.ia}_bucle.${ext}`; }
+        v.play().catch(() => {});
+      }
+    }, { rootMargin: "200px 0px" });
+    for (const v of vids) {
+      // no loop for this pose yet: stop watching it and keep showing the still
+      v.addEventListener("error", () => { io.unobserve(v); v.pause(); }, { once: true });
+      io.observe(v);
+    }
+  }
+}
